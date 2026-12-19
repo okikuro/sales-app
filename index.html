@@ -5,7 +5,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>成績管理 Pro</title>
 
   <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/okikuro/sales-app/refs/heads/main/icon-192.png">
@@ -17,7 +17,9 @@
     .card { background: white; margin: 10px; padding: 14px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); position: relative;}
     .header { background:#e3f0ff; padding:10px; font-weight:bold; line-height: 1.6; }
     button { padding: 6px 10px; font-size: 12px; border-radius: 8px; border: none; background: #e0e7ff; cursor: pointer; }
+    .btn-sm { padding: 4px 8px; font-size: 11px; border-radius: 6px; }
     .primary { background:#007aff; color:white; }
+    .danger { background:#ff3b30; color:white; }
     input, select { padding:8px; border-radius:10px; border:1px solid #ccc; font-size: 13px; }
     .year-tabs { display: flex; gap: 8px; overflow-x: auto; padding: 10px; background: #fff; border-bottom: 1px solid #ddd; }
     .year-tab { padding: 6px 15px; background: #eee; border-radius: 20px; font-size: 12px; white-space: nowrap; cursor: pointer; }
@@ -27,16 +29,26 @@
     .check-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 15px; }
     .check-item { font-size: 11px; display: flex; align-items: center; gap: 2px; white-space: nowrap; }
     .nav-bar { position:fixed; bottom:0; width:100%; height:60px; background:white; display:flex; border-top:1px solid #ddd; z-index: 100; }
-    .nav-item { flex:1; text-align:center; padding-top:10px; font-size: 12px; cursor: pointer; color: #666; }
-    .fab { position: fixed; bottom: 80px; right: 20px; width: 60px; height: 60px; background: #007aff; color: white; font-size: 30px; border-radius: 50%; text-align: center; line-height: 60px; z-index: 100; }
+    .nav-item { flex:1; text-align:center; padding-top:10px; font-size: 11px; cursor: pointer; color: #666; }
+    .fab { position: fixed; bottom: 80px; right: 20px; width: 60px; height: 60px; background: #007aff; color: white; font-size: 30px; border-radius: 50%; text-align: center; line-height: 60px; z-index: 100; box-shadow: 0 3px 10px rgba(0,122,255,0.4); }
     .modal { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); display:none; z-index: 200; }
-    .modal-content { background:white; margin:40px 15px; padding:20px; border-radius:16px; max-height: 90vh; overflow-y: auto; }
+    .modal-content { background:white; margin:30px 15px; padding:18px; border-radius:16px; max-height: 88vh; overflow-y: auto; }
     .helper-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:none; z-index: 300; align-items: center; justify-content: center; }
     .helper-box { background: white; width: 90%; padding: 20px; border-radius: 16px; position: relative; }
     .rate-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
     .rate-item { background: #f5f5f5; padding: 10px; border-radius: 8px; font-size: 12px; border: 1px solid #e0e0e0; }
     .rate-diff { margin-top: 5px; color: #666; font-size: 10px; line-height: 1.3; border-top: 1px dotted #ccc; padding-top: 4px; }
     .diff-label { color: #888; font-weight: bold; margin-right: 2px; }
+    
+    /* チームタブ用スタイル */
+    .cat-btn-group { display: flex; gap: 6px; margin-bottom: 12px; }
+    .cat-btn { flex: 1; padding: 10px; background: #eee; color: #333; font-weight: bold; border-radius: 8px; border: 2px solid transparent; }
+    .cat-btn.active { background: #e3f0ff; color: #007aff; border-color: #007aff; }
+    .team-summary-box { background: #f8f9ff; border: 1px solid #d0d8ff; padding: 10px; border-radius: 10px; margin-top: 8px; font-size: 12px; line-height: 1.6; }
+    .badge-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+    .badge-item { background: #fff; border: 1px solid #d0d8ff; border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; font-weight: normal; }
+    .badge-item b { font-size: 14px; color: #007aff; display: block; }
+    .member-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dotted #ccc; font-size: 12px; }
   </style>
 </head>
 <body>
@@ -46,8 +58,9 @@
 <div id="tab-partner" style="display:none;"></div>
 <div id="tab-rate" style="display:none;"></div>
 <div id="tab-prospect" style="display:none;"></div>
+<div id="tab-team" style="display:none;"></div>
 
-<div class="fab" onclick="openForm()">＋</div>
+<div class="fab" id="fab-btn" onclick="openForm()">＋</div>
 
 <div class="helper-overlay" id="helper-overlay">
   <div class="helper-box">
@@ -75,6 +88,7 @@
   </div>
 </div>
 
+<!-- 個人成績モーダル -->
 <div class="modal" id="modal">
   <div class="modal-content">
     <h3>成績入力</h3>
@@ -104,17 +118,116 @@
   </div>
 </div>
 
+<!-- チーム実績 追加・編集モーダル -->
+<div class="modal" id="team-modal">
+  <div class="modal-content">
+    <h3 id="teamModalTitle" style="margin-top:0;">チーム実績入力</h3>
+    <div style="font-size:12px; color:#666; margin-bottom:4px;">メンバー</div>
+    <div class="input-row">
+      <select id="tMember"></select>
+    </div>
+    <div style="font-size:12px; color:#666; margin-bottom:4px;">種類（未選択ならDL）</div>
+    <div class="cat-btn-group">
+      <button type="button" class="cat-btn active" id="btn-cat-DL" onclick="selectTeamCat('DL')">DL</button>
+      <button type="button" class="cat-btn" id="btn-cat-提携" onclick="selectTeamCat('提携')">提携</button>
+      <button type="button" class="cat-btn" id="btn-cat-DFL" onclick="selectTeamCat('DFL')">DFL</button>
+    </div>
+    <div style="font-size:12px; color:#666; margin-bottom:4px;">件数 / 金額(万)</div>
+    <div class="input-row">
+      <select id="tCas" onchange="updateTeamPreview()">
+        <option value="0.2">0.2</option>
+        <option value="0.5">0.5</option>
+        <option value="1" selected>1</option>
+        <option value="1.5">1.5</option>
+      </select>
+      <input type="number" id="tAmt" placeholder="金額(万)" step="any" oninput="updateTeamPreview()">
+      <label class="check-item" style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer;">
+        <input type="checkbox" id="tShared" onchange="updateTeamPreview()"> 共同
+      </label>
+    </div>
+    <div id="tPreview" style="font-size:11px; color:#007aff; font-weight:bold; margin-bottom:10px; min-height:14px;"></div>
+    <div style="font-size:12px; color:#666; margin-bottom:4px;">日付</div>
+    <div class="input-row">
+      <input type="date" id="tDate">
+    </div>
+    <button class="primary" style="width:100%; padding:14px;" onclick="saveTeamRecord()">保存</button>
+    <button onclick="closeTeamModal()" style="width:100%; background:none; margin-top:10px;">キャンセル（変更しない）</button>
+  </div>
+</div>
+
+<!-- チーム目標設定モーダル -->
+<div class="modal" id="team-goal-modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">目標設定（<span id="goalMonthLabel"></span>）</h3>
+    <div style="font-size:11px; color:#666; margin-bottom:12px;">※チーム目標は金額（万）のみで管理します</div>
+    <div style="font-size:12px; margin-bottom:4px;"><b>DL目標（万）</b></div>
+    <div class="input-row">
+      <input type="number" id="tgDLAmt" placeholder="例: 3000">
+    </div>
+    <div style="font-size:12px; margin-bottom:4px;"><b>総合目標（万）</b></div>
+    <div class="input-row">
+      <input type="number" id="tgTotAmt" placeholder="例: 6000">
+    </div>
+    <button class="primary" style="width:100%; padding:14px;" onclick="saveTeamGoals()">保存</button>
+    <button onclick="document.getElementById('team-goal-modal').style.display='none'" style="width:100%; background:none; margin-top:10px;">閉じる</button>
+  </div>
+</div>
+
+<!-- チーム員登録・管理モーダル -->
+<div class="modal" id="team-member-modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">チーム員 登録・基準設定</h3>
+    <div style="font-size:12px; margin-bottom:4px;">名前</div>
+    <div class="input-row" style="margin-bottom:8px;">
+      <input id="tmName" placeholder="メンバー名">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">単月キープ基準（件 / 万）</div>
+    <div class="input-row" style="margin-bottom:8px;">
+      <input type="number" id="tmSingleCas" placeholder="件" step="0.1">
+      <input type="number" id="tmSingleAmt" placeholder="万" step="any">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">キープ基準（件 / 万）</div>
+    <div class="input-row" style="margin-bottom:10px;">
+      <input type="number" id="tmKeepCas" placeholder="件" step="0.1">
+      <input type="number" id="tmKeepAmt" placeholder="万" step="any">
+    </div>
+    <button class="primary" style="width:100%; padding:12px;" onclick="saveTeamMember()">メンバーを保存</button>
+    <hr style="border:none; border-top:1px solid #eee; margin:15px 0;">
+    <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">登録済みメンバー</div>
+    <div id="tmListArea"></div>
+    <button onclick="document.getElementById('team-member-modal').style.display='none'" style="width:100%; background:none; margin-top:12px;">閉じる</button>
+  </div>
+</div>
+
 <div class="nav-bar">
   <div class="nav-item" onclick="switchTab('sales')">成績</div>
   <div class="nav-item" onclick="switchTab('partner')">提携</div>
   <div class="nav-item" onclick="switchTab('rate')">利率</div>
   <div class="nav-item" onclick="switchTab('prospect')">見込み</div>
+  <div class="nav-item" onclick="switchTab('team')">チーム</div>
 </div>
 
 <script>
-const FRED_KEY = "8655f5ac09be9421983b7cac553ee159";
+// FRED APIキーは公開コードに置かず、この端末のlocalStorageに保存する
+function getFredKey(){ return (localStorage.getItem("fred_api_key") || "").trim(); }
+function saveFredKey(){
+  const v = document.getElementById("fredKeyInput").value.trim();
+  if(!v){ alert("APIキーを入力してください"); return; }
+  localStorage.setItem("fred_api_key", v);
+  document.getElementById("fredKeyInput").value = "";
+  alert("APIキーをこの端末に保存しました");
+  updateFinanceData();
+}
+function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","team_members","team_members_v2","team_records","team_month_settings"];
+let editingSalesId = null;
 let currentYear = new Date().getFullYear().toString();
 let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
+
+// チーム用状態管理
+let editingTeamId = null;
+let selectedTeamCat = "DL";
+let currentTeamMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; })(); // "YYYY-MM"（端末のローカル日付）
 
 // --- 🌟 利率タブ：本日・前日比・15日比 ---
 window.onload = function() {
@@ -145,6 +258,15 @@ window.onload = function() {
         <div id="rateHistory" style="font-size:11px; background:#f9f9f9; padding:8px; border-radius:8px; max-height:160px; overflow-y:auto; line-height:1.6;">履歴収集中...</div>
       </div>
       <div class="card">
+        <h3>FRED APIキー設定</h3>
+        <div style="font-size:11px; color:#666; margin-bottom:8px;">利率の取得に使うキーを、この端末内にだけ保存します。キーは <a href="https://fredaccount.stlouisfed.org/apikeys" target="_blank" rel="noopener">FREDのAPI Keysページ</a> で取得できます。</div>
+        <div class="input-row">
+          <input type="password" id="fredKeyInput" placeholder="FRED APIキー" autocomplete="off">
+          <button class="primary" onclick="saveFredKey()">保存</button>
+        </div>
+        <div id="fredKeyStatus" style="font-size:11px; color:#007aff; margin-top:6px;"></div>
+      </div>
+      <div class="card">
         <h3>リンク</h3>
         <div style="display:flex; gap:5px; flex-wrap:wrap;">
           <button onclick="window.open('https://www.d-frontier-life.co.jp/products/index_teiki_choice_23.html')" style="flex:1;">レシ</button>
@@ -157,30 +279,50 @@ window.onload = function() {
 };
 
 async function updateFinanceData() {
+  const histEl = document.getElementById("rateHistory");
   try {
     const fx = await fetch("https://open.er-api.com/v6/latest/USD").then(r => r.json());
     const curUSD = fx.rates.JPY; const curAUD = (1/fx.rates.AUD)*fx.rates.JPY;
-    const uO = await fetchFred("DGS10"); const aO = await fetchFred("IRLTLT01AUM156N");
     document.getElementById("usdRate").innerText = curUSD.toFixed(2) + "円";
     document.getElementById("audRate").innerText = curAUD.toFixed(2) + "円";
+
+    const key = getFredKey();
+    const statusEl = document.getElementById("fredKeyStatus");
+    if(statusEl) statusEl.innerText = key ? "APIキー設定済み" : "APIキー未設定（利率は表示されません）";
+    if(!key){
+      document.getElementById("usdInterest").innerText = "キー未設定";
+      document.getElementById("audInterest").innerText = "キー未設定";
+      if(histEl) histEl.innerText = "FRED APIキーを設定すると利率と履歴が表示されます。";
+      return;
+    }
+
+    const uO = await fetchFred("DGS10"); const aO = await fetchFred("IRLTLT01AUM156N");
+    if(!Array.isArray(uO) || !uO.length || !Array.isArray(aO) || !aO.length) throw new Error("FRED data empty");
     document.getElementById("usdInterest").innerText = parseFloat(uO[0].value).toFixed(2) + "%";
     document.getElementById("audInterest").innerText = parseFloat(aO[0].value).toFixed(2) + "%";
 
+    // 豪ドル金利は月次データのため、日付で対応付ける（その日以前で最新の値）
+    const auFor = (date) => { const hit = aO.find(o => o.date <= date); return hit ? parseFloat(hit.value) : null; };
+
     let h = JSON.parse(localStorage.getItem("fin_v12") || "[]");
     const today = new Date().toISOString().split('T')[0];
-    uO.forEach((o, i) => { 
-      if(!h.find(x => x.d === o.date)) h.push({d: o.date, uR: (o.date===today?curUSD:null), aR: (o.date===today?curAUD:null), uI: parseFloat(o.value), aI: parseFloat(aO[i].value)});
-      else if(o.date === today) { let idx = h.findIndex(x => x.d === today); h[idx].uR = curUSD; h[idx].aR = curAUD; h[idx].uI = parseFloat(o.value); h[idx].aI = parseFloat(aO[i].value); }
+    uO.forEach((o) => {
+      const aI = auFor(o.date);
+      if(aI === null || isNaN(parseFloat(o.value))) return;
+      if(!h.find(x => x.d === o.date)) h.push({d: o.date, uR: (o.date===today?curUSD:null), aR: (o.date===today?curAUD:null), uI: parseFloat(o.value), aI: aI});
+      else if(o.date === today) { let idx = h.findIndex(x => x.d === today); h[idx].uR = curUSD; h[idx].aR = curAUD; h[idx].uI = parseFloat(o.value); h[idx].aI = aI; }
     });
     h.sort((a,b) => new Date(b.d) - new Date(a.d));
     if(h.length > 1) { const p = h[1]; if(p.uR) setDiff("usdRateDiff1", curUSD-p.uR, "円"); if(p.aR) setDiff("audRateDiff1", curAUD-p.aR, "円"); setDiff("usdIntDiff1", parseFloat(uO[0].value)-p.uI, "%"); setDiff("audIntDiff1", parseFloat(aO[0].value)-p.aI, "%"); }
     const p15 = h.find(x => x.d <= new Date(new Date().setDate(new Date().getDate()-15)).toISOString().split('T')[0]);
     if(p15) { if(p15.uR) setDiff("usdRateDiff15", curUSD-p15.uR, "円"); if(p15.aR) setDiff("audRateDiff15", curAUD-p15.aR, "円"); setDiff("usdIntDiff15", parseFloat(uO[0].value)-p15.uI, "%"); setDiff("audIntDiff15", parseFloat(aO[0].value)-p15.aI, "%"); }
-    document.getElementById("rateHistory").innerHTML = h.filter(x => x.d.endsWith("-01") || x.d.endsWith("-16")).slice(0,10).map(x => `<div>${x.d}: 米${x.uR?x.uR.toFixed(1):'--'}円 (${x.uI}%) / 豪${x.aR?x.aR.toFixed(1):'--'}円 (${x.aI}%)</div>`).join('');
+    if(histEl) histEl.innerHTML = h.filter(x => x.d.endsWith("-01") || x.d.endsWith("-16")).slice(0,10).map(x => `<div>${x.d}: 米${x.uR?x.uR.toFixed(1):'--'}円 (${x.uI}%) / 豪${x.aR?x.aR.toFixed(1):'--'}円 (${x.aI}%)</div>`).join('');
     localStorage.setItem("fin_v12", JSON.stringify(h.slice(0,100)));
-  } catch(e) {}
+  } catch(e) {
+    if(histEl) histEl.innerText = "データの取得に失敗しました。通信環境やAPIキーを確認してください。";
+  }
 }
-async function fetchFred(id) { const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${FRED_KEY}&file_type=json&sort_order=desc&limit=20`; return await fetch("https://corsproxy.io/?" + encodeURIComponent(u)).then(r => r.json()).then(d => d.observations); }
+async function fetchFred(id) { const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${encodeURIComponent(getFredKey())}&file_type=json&sort_order=desc&limit=20`; const d = await fetch("https://corsproxy.io/?" + encodeURIComponent(u)).then(r => r.json()); if(!d.observations) throw new Error("FRED error"); return d.observations; }
 function setDiff(id, v, u) { const el = document.getElementById(id); if(!el) return; el.innerText = (v>0?"+":"") + v.toFixed(2) + u; el.style.color = v>0 ? "red" : "blue"; }
 
 // --- 🌟 成績計算エンジン ---
@@ -241,6 +383,7 @@ function render(){
     });
     sHtml += `<div style="margin-top:8px; font-size:11px; line-height:1.5;"><b>合計：</b>DL ${mC_DL.toFixed(1)} + DFL ${mC_DFL.toFixed(1)} = ${(mC_DL + mC_DFL).toFixed(1)}件<br><b>DL：</b>DL ${Math.floor(mK_DL)} + DFL ${Math.floor(mK_DFL)} = ${Math.floor(mK_DL + mK_DFL)}万<br><b>職選：</b>DL ${Math.floor(mJ_DL)} + DFL ${Math.floor(mJ_DFL)} = ${Math.floor(mJ_DL + mJ_DFL)}万</div></div>`;
   });
+  sHtml += `<div class="card"><b>データのバックアップ</b><div style="font-size:11px; color:#666; margin:6px 0;">成績データはこの端末のブラウザ内に保存されています。機種変更やデータ削除に備えて書き出しておくのがおすすめです。</div><div style="display:flex; gap:6px;"><button class="primary" style="flex:1;" onclick="exportData()">書き出す</button><label style="flex:1; text-align:center; background:#e0e7ff; border-radius:8px; padding:6px 10px; font-size:12px; cursor:pointer;">読み込む<input type="file" accept="application/json,.json" style="display:none;" onchange="importData(event)"></label></div></div>`;
   document.getElementById("tab-sales").innerHTML = sHtml;
 
   // 提携
@@ -249,26 +392,411 @@ function render(){
   document.getElementById("tab-partner").innerHTML = pTabH;
 
   // 見込み
-  let pTC=0, pTA=0, pListH=""; prospectList.forEach(i => { pTC+=i.cases; pTA+=i.amount; pListH+=`<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee; font-size:13px;"><div>${i.name}：${i.cases}件 ${i.amount}万</div><button onclick="deleteProspect(${i.id})">削</button></div>`; });
+  let pTC=0, pTA=0, pListH=""; prospectList.forEach(i => { pTC+=i.cases; pTA+=i.amount; pListH+=`<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee; font-size:13px;"><div>${escapeHtml(i.name)}：${i.cases}件 ${i.amount}万</div><button onclick="deleteProspect(${i.id})">削</button></div>`; });
   let bc=0, ba=0; if(currentTotalCat==="職選"){bc=jTot.c; ba=jTot.a;} else if(currentTotalCat==="月"){ let nm=new Date().getMonth()+1; if(monthly[nm]) monthly[nm].items.forEach(i=>{bc+=i.fC; ba+=i.fA*i.jR;});}
   document.getElementById("tab-prospect").innerHTML = `<div class="card"><h3>見込み入力</h3><div class="input-row"><input id="proName" placeholder="名前" style="flex:2;"><select id="proCas" style="flex:1;"><option value="0.5">0.5</option><option value="1" selected>1</option></select><input id="proAmt" type="number" placeholder="万" style="flex:1;"><button class="primary" onclick="saveProspect()">保存</button></div></div><div class="card"><b>見込計：${pTC.toFixed(1)}件 / ${Math.floor(pTA)}万</b><br><br>${pListH || 'なし'}<div style="margin-top:10px; padding-top:10px; border-top:2px solid #333; font-weight:bold;">合計 <select onchange="currentTotalCat=this.value; render();"><option value="職選" ${currentTotalCat==="職選"?"selected":""}>職選</option><option value="月" ${currentTotalCat==="月"?"selected":""}>月</option></select> ：${(bc+pTC).toFixed(1)}件 / ${Math.floor(ba+pTA)}万</div></div>`;
+
+  // チームタブ描画
+  renderTeam();
+}
+
+// --- 🌟 チームタブ専用ロジック ---
+function getTeamMembers() {
+  let raw = JSON.parse(localStorage.getItem("team_members_v2") || "null");
+  if (!raw) {
+    // 旧データ互換
+    let old = JSON.parse(localStorage.getItem("team_members") || "[]");
+    raw = old.map(m => typeof m === "string" ? { name: m, singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0 } : m);
+    localStorage.setItem("team_members_v2", JSON.stringify(raw));
+  }
+  return raw;
+}
+function getTeamMonthSettings(ym) {
+  let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
+  if (!all[ym]) {
+    const [y, m] = ym.split('-').map(Number);
+    const lastDay = new Date(y, m, 0).getDate();
+    all[ym] = {
+      startDate: `${ym}-01`,
+      endDate: `${ym}-${String(lastDay).padStart(2,'0')}`,
+      goalDLAmt: 0,
+      goalTotAmt: 0
+    };
+  }
+  return all[ym];
+}
+function updateTeamMonthSetting(key, val) {
+  let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
+  let cur = getTeamMonthSettings(currentTeamMonth);
+  cur[key] = (key.includes('Date')) ? val : (parseFloat(val) || 0);
+  all[currentTeamMonth] = cur;
+  localStorage.setItem("team_month_settings", JSON.stringify(all));
+  renderTeam();
+}
+function changeTeamMonth(delta) {
+  let [y, m] = currentTeamMonth.split('-').map(Number);
+  m += delta;
+  if (m < 1) { m = 12; y--; }
+  if (m > 12) { m = 1; y++; }
+  currentTeamMonth = `${y}-${String(m).padStart(2,'0')}`;
+  renderTeam();
+}
+
+// 目標モーダル
+function openGoalModal() {
+  const s = getTeamMonthSettings(currentTeamMonth);
+  document.getElementById("goalMonthLabel").innerText = currentTeamMonth.replace('-', '年') + '月';
+  document.getElementById("tgDLAmt").value = s.goalDLAmt || "";
+  document.getElementById("tgTotAmt").value = s.goalTotAmt || "";
+  document.getElementById("team-goal-modal").style.display = "block";
+}
+function saveTeamGoals() {
+  let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
+  let cur = getTeamMonthSettings(currentTeamMonth);
+  cur.goalDLAmt = parseFloat(document.getElementById("tgDLAmt").value) || 0;
+  cur.goalTotAmt = parseFloat(document.getElementById("tgTotAmt").value) || 0;
+  all[currentTeamMonth] = cur;
+  localStorage.setItem("team_month_settings", JSON.stringify(all));
+  document.getElementById("team-goal-modal").style.display = "none";
+  renderTeam();
+}
+
+// チーム員モーダル
+function openMemberModal() {
+  renderMemberModalList();
+  document.getElementById("tmName").value = "";
+  document.getElementById("tmSingleCas").value = "";
+  document.getElementById("tmSingleAmt").value = "";
+  document.getElementById("tmKeepCas").value = "";
+  document.getElementById("tmKeepAmt").value = "";
+  document.getElementById("team-member-modal").style.display = "block";
+}
+function renderMemberModalList() {
+  const members = getTeamMembers();
+  const area = document.getElementById("tmListArea");
+  area.innerHTML = members.map((m, idx) => `
+    <div class="member-row">
+      <div>
+        <b>${escapeHtml(m.name)}</b><br>
+        <span style="font-size:10px; color:#666;">単月: ${m.singleCas||0}件/${m.singleAmt||0}万 | キープ: ${m.keepCas||0}件/${m.keepAmt||0}万</span>
+      </div>
+      <div style="display:flex; gap:4px;">
+        <button class="btn-sm" onclick="loadMemberToForm(${idx})">編</button>
+        <button class="btn-sm danger" onclick="deleteTeamMemberByIndex(${idx})">削</button>
+      </div>
+    </div>
+  `).join('') || '<div style="font-size:12px; color:#888;">まだメンバーがいません</div>';
+}
+function loadMemberToForm(idx) {
+  const m = getTeamMembers()[idx];
+  if(!m) return;
+  document.getElementById("tmName").value = m.name;
+  document.getElementById("tmSingleCas").value = m.singleCas || "";
+  document.getElementById("tmSingleAmt").value = m.singleAmt || "";
+  document.getElementById("tmKeepCas").value = m.keepCas || "";
+  document.getElementById("tmKeepAmt").value = m.keepAmt || "";
+}
+function saveTeamMember() {
+  const name = document.getElementById("tmName").value.trim();
+  if(!name) { alert("名前を入力してください"); return; }
+  const data = {
+    name,
+    singleCas: parseFloat(document.getElementById("tmSingleCas").value) || 0,
+    singleAmt: parseFloat(document.getElementById("tmSingleAmt").value) || 0,
+    keepCas: parseFloat(document.getElementById("tmKeepCas").value) || 0,
+    keepAmt: parseFloat(document.getElementById("tmKeepAmt").value) || 0
+  };
+  let members = getTeamMembers();
+  const idx = members.findIndex(m => m.name === name);
+  if (idx !== -1) members[idx] = data;
+  else members.push(data);
+  localStorage.setItem("team_members_v2", JSON.stringify(members));
+  document.getElementById("tmName").value = "";
+  document.getElementById("tmSingleCas").value = "";
+  document.getElementById("tmSingleAmt").value = "";
+  document.getElementById("tmKeepCas").value = "";
+  document.getElementById("tmKeepAmt").value = "";
+  renderMemberModalList();
+  renderTeam();
+}
+function deleteTeamMemberByIndex(idx) {
+  const m = getTeamMembers()[idx];
+  if(m) deleteTeamMember(m.name);
+}
+function deleteTeamMember(name) {
+  if(!confirm(`「${name}」を削除しますか？（過去の実績データは残ります）`)) return;
+  let members = getTeamMembers().filter(m => m.name !== name);
+  localStorage.setItem("team_members_v2", JSON.stringify(members));
+  renderMemberModalList();
+  renderTeam();
+}
+
+// 実績入力・編集モーダル
+function selectTeamCat(cat) {
+  selectedTeamCat = cat || "DL";
+  ['DL','提携','DFL'].forEach(c => {
+    const btn = document.getElementById("btn-cat-" + c);
+    if(btn) btn.classList.toggle("active", c === selectedTeamCat);
+  });
+}
+function updateTeamPreview() {
+  const rawC = parseFloat(document.getElementById("tCas").value) || 0;
+  const rawA = parseFloat(document.getElementById("tAmt").value) || 0;
+  const shared = document.getElementById("tShared").checked;
+  const p = document.getElementById("tPreview");
+  if(shared) {
+    const c = Math.ceil((rawC / 2) * 10) / 10;
+    const a = rawA / 2;
+    p.innerText = `共同反映後：${c}件 / ${a}万`;
+  } else {
+    p.innerText = "";
+  }
+}
+function openTeamModal(id = null) {
+  const members = getTeamMembers();
+  const sel = document.getElementById("tMember");
+  if(members.length === 0) {
+    alert("右上の「メンバー」ボタンからチーム員を登録してください！");
+    return;
+  }
+  sel.innerHTML = members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('');
+  editingTeamId = id;
+
+  if(id !== null) {
+    const records = JSON.parse(localStorage.getItem("team_records") || "[]");
+    const rec = records.find(r => r.id === id);
+    if(!rec) return;
+    document.getElementById("teamModalTitle").innerText = "実績を編集";
+    if(!members.some(m => m.name === rec.member)) {
+      sel.innerHTML += `<option value="${escapeHtml(rec.member)}">${escapeHtml(rec.member)}</option>`;
+    }
+    sel.value = rec.member;
+    selectTeamCat(rec.cat || "DL");
+    document.getElementById("tCas").value = rec.rawCases !== undefined ? rec.rawCases : rec.cases;
+    document.getElementById("tAmt").value = rec.rawAmount !== undefined ? rec.rawAmount : rec.amount;
+    document.getElementById("tShared").checked = !!rec.shared;
+    document.getElementById("tDate").value = rec.date || "";
+  } else {
+    document.getElementById("teamModalTitle").innerText = "チーム実績を追加";
+    selectTeamCat("DL");
+    document.getElementById("tCas").value = "1";
+    document.getElementById("tAmt").value = "";
+    document.getElementById("tShared").checked = false;
+    const s = getTeamMonthSettings(currentTeamMonth);
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById("tDate").value = (today >= s.startDate && today <= s.endDate) ? today : s.startDate;
+  }
+  updateTeamPreview();
+  document.getElementById("team-modal").style.display = "block";
+}
+function closeTeamModal() {
+  editingTeamId = null;
+  document.getElementById("team-modal").style.display = "none";
+}
+function saveTeamRecord() {
+  const member = document.getElementById("tMember").value;
+  const cat = selectedTeamCat || "DL";
+  const rawCases = parseFloat(document.getElementById("tCas").value) || 0;
+  const rawAmount = parseFloat(document.getElementById("tAmt").value) || 0;
+  const shared = document.getElementById("tShared").checked;
+  const date = document.getElementById("tDate").value;
+  if(!member || !date) { alert("メンバーと日付を入力してください"); return; }
+  if(!(rawAmount > 0)) { alert("金額を入力してください"); return; }
+
+  const cases = shared ? Math.ceil((rawCases / 2) * 10) / 10 : rawCases;
+  const amount = shared ? (rawAmount / 2) : rawAmount;
+
+  let records = JSON.parse(localStorage.getItem("team_records") || "[]");
+  const entry = {
+    id: editingTeamId !== null ? editingTeamId : Date.now(),
+    member, cat, cases, amount, rawCases, rawAmount, shared, date
+  };
+
+  if(editingTeamId !== null) {
+    const idx = records.findIndex(r => r.id === editingTeamId);
+    if(idx !== -1) records[idx] = entry;
+  } else {
+    records.push(entry);
+  }
+  localStorage.setItem("team_records", JSON.stringify(records));
+  closeTeamModal();
+  renderTeam();
+}
+function deleteTeamRecord(id) {
+  if(!confirm("この実績を削除しますか？")) return;
+  let records = JSON.parse(localStorage.getItem("team_records") || "[]").filter(r => r.id !== id);
+  localStorage.setItem("team_records", JSON.stringify(records));
+  renderTeam();
+}
+function renderTeam() {
+  const container = document.getElementById("tab-team");
+  if(!container) return;
+
+  const s = getTeamMonthSettings(currentTeamMonth);
+  const members = getTeamMembers();
+  const allRecords = JSON.parse(localStorage.getItem("team_records") || "[]");
+
+  const filtered = allRecords.filter(r => {
+    if(!r.date) return false;
+    return (!s.startDate || r.date >= s.startDate) && (!s.endDate || r.date <= s.endDate);
+  }).sort((a,b) => b.date.localeCompare(a.date));
+
+  let dlAmt = 0, totAmt = 0;
+  const byMember = {};
+
+  filtered.forEach(r => {
+    const a = Number(r.amount) || 0;
+    const c = Number(r.cases) || 0;
+    const cat = r.cat || "DL";
+    totAmt += a;
+    if(cat === "DL") dlAmt += a;
+
+    if(!byMember[r.member]) {
+      byMember[r.member] = { totCas: 0, totAmt: 0, dlSoloCount: 0, dlSharedCount: 0, dlCas: 0 };
+    }
+    byMember[r.member].totCas += c;
+    byMember[r.member].totAmt += a;
+    if(cat === "DL") {
+      byMember[r.member].dlCas += c;
+      if(r.shared) byMember[r.member].dlSharedCount += 1;
+      else if(c >= 0.5) byMember[r.member].dlSoloCount += 1;
+    }
+  });
+
+  // 各種人数カウント
+  let kyosekiCnt = 0;
+  let two500Cnt = 0;
+  let singleKeepCnt = 0;
+  let keepCnt = 0;
+
+  members.forEach(m => {
+    const st = byMember[m.name] || { totCas: 0, totAmt: 0, dlSoloCount: 0, dlSharedCount: 0, dlCas: 0 };
+    // 挙積：DL 0.5件以上（単独）か、共同扱いなら2件以上
+    if (st.dlSoloCount >= 1 || st.dlSharedCount >= 2) kyosekiCnt++;
+    // 2件500万
+    if (st.totCas >= 2 && st.totAmt >= 500) two500Cnt++;
+    // 単月キープ（基準が0より大きい場合のみ判定）
+    if ((m.singleCas > 0 || m.singleAmt > 0) && st.totCas >= m.singleCas && st.totAmt >= m.singleAmt) singleKeepCnt++;
+    // キープ（基準が0より大きい場合のみ判定）
+    if ((m.keepCas > 0 || m.keepAmt > 0) && st.totCas >= m.keepCas && st.totAmt >= m.keepAmt) keepCnt++;
+  });
+
+  const remDlAmt = Math.max(0, s.goalDLAmt - dlAmt);
+  const remTotAmt = Math.max(0, s.goalTotAmt - totAmt);
+
+  let listHtml = filtered.map(r => `
+    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dotted #ccc; font-size:12px;">
+      <div>
+        <span style="color:#888;">${r.date.slice(5)}</span> <b>${escapeHtml(r.member)}</b>
+        <span style="background:#e3f0ff; color:#007aff; padding:1px 5px; border-radius:4px; font-size:10px; margin:0 2px;">${r.cat || 'DL'}</span>
+        ${r.shared ? '<span style="background:#fff0d4; color:#d97706; padding:1px 4px; border-radius:4px; font-size:10px; margin-right:2px;">共</span>' : ''}
+        ${r.cases}件 / ${r.amount}万
+      </div>
+      <div style="display:flex; gap:4px;">
+        <button class="btn-sm" onclick="openTeamModal(${r.id})">編</button>
+        <button class="btn-sm danger" onclick="deleteTeamRecord(${r.id})">削</button>
+      </div>
+    </div>
+  `).join('') || '<div style="font-size:12px; color:#888; padding:10px 0;">期間内の実績はまだありません</div>';
+
+  container.innerHTML = `
+    <div class="card header">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <button class="btn-sm" onclick="changeTeamMonth(-1)">◀</button>
+          <span style="font-size:13px;">${currentTeamMonth.replace('-', '年')}月</span>
+          <button class="btn-sm" onclick="changeTeamMonth(1)">▶</button>
+        </div>
+        <div style="display:flex; gap:4px;">
+          <button class="btn-sm" onclick="openGoalModal()">目標</button>
+          <button class="btn-sm" onclick="openMemberModal()">メンバー</button>
+        </div>
+      </div>
+
+      <div class="input-row" style="margin-bottom:6px;">
+        <input type="date" value="${s.startDate}" onchange="updateTeamMonthSetting('startDate', this.value)">
+        <span style="font-weight:normal;">〜</span>
+        <input type="date" value="${s.endDate}" onchange="updateTeamMonthSetting('endDate', this.value)">
+      </div>
+
+      <div class="team-summary-box">
+        <div><b>【DL 合計】</b> ${dlAmt}万
+          ${s.goalDLAmt > 0 ? ` <span style="color:#007aff;">（目標残：${remDlAmt}万）</span>` : ''}
+        </div>
+        <div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;">
+          <b>【総合 合計】</b> ${totAmt}万
+          ${s.goalTotAmt > 0 ? ` <span style="color:#e67e22;">（目標残：${remTotAmt}万）</span>` : ''}
+        </div>
+      </div>
+
+      <div class="badge-grid">
+        <div class="badge-item">挙積<b>${kyosekiCnt}名</b></div>
+        <div class="badge-item">2件500万<b>${two500Cnt}名</b></div>
+        <div class="badge-item">単月キープ<b>${singleKeepCnt}名</b></div>
+        <div class="badge-item">キープ<b>${keepCnt}名</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <b style="font-size:13px;">期間内の実績一覧</b>
+        <button class="primary" onclick="openTeamModal()">＋ 実績を追加</button>
+      </div>
+      ${listHtml}
+    </div>
+  `;
 }
 
 // 共通機能
 function openHelper(){ document.getElementById("helper-overlay").style.display="flex"; }
 function closeHelper(){ document.getElementById("helper-overlay").style.display="none"; }
-function switchTab(t){ document.querySelectorAll('[id^="tab-"]').forEach(el=>el.style.display="none"); document.getElementById("tab-"+t).style.display="block"; document.getElementById("year-tab-container").style.display=(t==="sales")?"flex":"none"; }
-function openForm(){ document.getElementById("modal").style.display="block"; }
-function closeForm(){ document.getElementById("modal").style.display="none"; }
-function saveSales(){
-  let mVal = document.getElementById("month").value; if(!mVal) return;
-  let data = { id:Date.now(), cases:parseFloat(document.getElementById("cases").value), amount:parseFloat(document.getElementById("amount").value)||0, date:document.getElementById("date").value, month:mVal, shared:document.getElementById("chk_shared").checked, receive:document.getElementById("chk_receive").checked, currency:document.getElementById("chk_currency").checked, present:document.getElementById("chk_present").checked, story:document.getElementById("chk_story").checked, auto:document.getElementById("chk_auto").checked, other:document.getElementById("chk_other").checked, aflac:document.getElementById("chk_aflac").checked, auto_rev:document.getElementById("chk_auto_rev").checked };
-  let list = JSON.parse(localStorage.getItem("sales") || "[]"); list.push(data); localStorage.setItem("sales", JSON.stringify(list)); closeForm(); render();
+function switchTab(t){
+  document.querySelectorAll('[id^="tab-"]').forEach(el=>el.style.display="none");
+  document.getElementById("tab-"+t).style.display="block";
+  document.getElementById("year-tab-container").style.display=(t==="sales")?"flex":"none";
+  document.getElementById("fab-btn").style.display=(t==="sales")?"block":"none";
+  if(t === "team") renderTeam();
 }
-function deleteSales(id){ let list = JSON.parse(localStorage.getItem("sales") || "[]").filter(i=>i.id!==id); localStorage.setItem("sales", JSON.stringify(list)); render(); }
+function resetSalesForm(){
+  editingSalesId = null;
+  document.getElementById("cases").value = "1";
+  document.getElementById("amount").value = "";
+  document.getElementById("date").value = "";
+  document.getElementById("month").value = "";
+  document.getElementById("dateBtn").innerText = "日付";
+  document.getElementById("monthBtn").innerText = "月分";
+  ["chk_shared","chk_receive","chk_currency","chk_present","chk_story","chk_auto","chk_other","chk_aflac","chk_auto_rev"].forEach(id => document.getElementById(id).checked = false);
+}
+function openForm(){ resetSalesForm(); document.getElementById("modal").style.display="block"; }
+function closeForm(){ editingSalesId = null; document.getElementById("modal").style.display="none"; }
+function saveSales(){
+  let mVal = document.getElementById("month").value;
+  if(!mVal){ alert("「月分」を選んでください"); return; }
+  const amtRaw = document.getElementById("amount").value;
+  if(amtRaw === "" || isNaN(parseFloat(amtRaw))){ alert("金額を入力してください"); return; }
+  let data = { id:(editingSalesId !== null ? editingSalesId : Date.now()), cases:parseFloat(document.getElementById("cases").value), amount:parseFloat(amtRaw), date:document.getElementById("date").value, month:mVal, shared:document.getElementById("chk_shared").checked, receive:document.getElementById("chk_receive").checked, currency:document.getElementById("chk_currency").checked, present:document.getElementById("chk_present").checked, story:document.getElementById("chk_story").checked, auto:document.getElementById("chk_auto").checked, other:document.getElementById("chk_other").checked, aflac:document.getElementById("chk_aflac").checked, auto_rev:document.getElementById("chk_auto_rev").checked };
+  let list = JSON.parse(localStorage.getItem("sales") || "[]");
+  if(editingSalesId !== null){
+    const idx = list.findIndex(i => i.id === editingSalesId);
+    if(idx !== -1) list[idx] = data; else list.push(data);
+  } else {
+    list.push(data);
+  }
+  localStorage.setItem("sales", JSON.stringify(list)); closeForm(); render();
+}
+function deleteSales(id){
+  if(!confirm("この成績を削除しますか？")) return;
+  let list = JSON.parse(localStorage.getItem("sales") || "[]").filter(i=>i.id!==id);
+  localStorage.setItem("sales", JSON.stringify(list)); render();
+}
 function editSales(id){
   let list = JSON.parse(localStorage.getItem("sales") || "[]"); let i = list.find(item=>item.id===id); if(!i) return;
-  document.getElementById("cases").value = i.cases; document.getElementById("amount").value = i.amount; document.getElementById("date").value = i.date; document.getElementById("month").value = i.month; document.getElementById("chk_shared").checked = i.shared; document.getElementById("chk_receive").checked = i.receive; document.getElementById("chk_currency").checked = i.currency; document.getElementById("chk_present").checked = i.present; document.getElementById("chk_story").checked = i.story; document.getElementById("chk_auto").checked = i.auto; document.getElementById("chk_other").checked = i.other; document.getElementById("chk_aflac").checked = i.aflac; document.getElementById("chk_auto_rev").checked = i.auto_rev; deleteSales(id); openForm();
+  editingSalesId = id;
+  document.getElementById("cases").value = i.cases; document.getElementById("amount").value = i.amount; document.getElementById("date").value = i.date || ""; document.getElementById("month").value = i.month;
+  document.getElementById("dateBtn").innerText = i.date ? i.date.slice(5) : "日付";
+  document.getElementById("monthBtn").innerText = i.month ? i.month.split('-')[1] + '月' : "月分";
+  document.getElementById("chk_shared").checked = !!i.shared; document.getElementById("chk_receive").checked = !!i.receive; document.getElementById("chk_currency").checked = !!i.currency; document.getElementById("chk_present").checked = !!i.present; document.getElementById("chk_story").checked = !!i.story; document.getElementById("chk_auto").checked = !!i.auto; document.getElementById("chk_other").checked = !!i.other; document.getElementById("chk_aflac").checked = !!i.aflac; document.getElementById("chk_auto_rev").checked = !!i.auto_rev;
+  document.getElementById("modal").style.display="block";
 }
 function previewPartner(){
   let type=document.getElementById("pType").value, val=parseFloat(document.getElementById("pAmt").value), isShared=document.getElementById("pShared").checked, preview=document.getElementById("pPreview");
@@ -278,20 +806,53 @@ function previewPartner(){
   preview.innerHTML = `${dC}件 → DL:${Math.floor(dA*calc.rates.kR)} / 職:${Math.floor(dA*calc.rates.jR)}`;
 }
 function savePartner(){
-  let type=document.getElementById("pType").value, amt=parseFloat(document.getElementById("pAmt").value), shared=document.getElementById("pShared").checked; if(!amt) return;
+  let type=document.getElementById("pType").value, amt=parseFloat(document.getElementById("pAmt").value), shared=document.getElementById("pShared").checked; if(!amt){ alert("金額を入力してください"); return; }
   let list=JSON.parse(localStorage.getItem("partner")||"[]"); list.push({id:Date.now(),type,amount:amt,shared}); localStorage.setItem("partner", JSON.stringify(list)); render();
 }
-function deletePartner(id){ let list=JSON.parse(localStorage.getItem("partner")||"[]").filter(i=>i.id!==id); localStorage.setItem("partner", JSON.stringify(list)); render(); }
+function deletePartner(id){ if(!confirm("この提携を削除しますか？")) return; let list=JSON.parse(localStorage.getItem("partner")||"[]").filter(i=>i.id!==id); localStorage.setItem("partner", JSON.stringify(list)); render(); }
 function saveProspect(){
-  let name=document.getElementById("proName").value, cas=parseFloat(document.getElementById("proCas").value), amt=parseFloat(document.getElementById("proAmt").value); if(!name||isNaN(amt)) return;
+  let name=document.getElementById("proName").value.trim(), cas=parseFloat(document.getElementById("proCas").value), amt=parseFloat(document.getElementById("proAmt").value); if(!name||isNaN(amt)){ alert("名前と金額を入力してください"); return; }
   let list=JSON.parse(localStorage.getItem("prospect")||"[]"); list.push({id:Date.now(),name,cases:cas,amount:amt}); localStorage.setItem("prospect", JSON.stringify(list)); render();
 }
-function deleteProspect(id){ let list=JSON.parse(localStorage.getItem("prospect")||"[]").filter(i=>i.id!==id); localStorage.setItem("prospect", JSON.stringify(list)); render(); }
+function deleteProspect(id){ if(!confirm("この見込みを削除しますか？")) return; let list=JSON.parse(localStorage.getItem("prospect")||"[]").filter(i=>i.id!==id); localStorage.setItem("prospect", JSON.stringify(list)); render(); }
+function exportData(){
+  const data = { app:"sales-app", version:1, exportedAt:new Date().toISOString(), data:{} };
+  BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) data.data[k] = v; });
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  const d = new Date();
+  a.download = `sales-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function importData(ev){
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const data = parsed && parsed.data ? parsed.data : null;
+      if(!data || typeof data !== "object") throw new Error("format");
+      const keys = BACKUP_KEYS.filter(k => typeof data[k] === "string");
+      if(!keys.length) throw new Error("empty");
+      if(!confirm("バックアップを読み込みます。現在のデータは上書きされます。よろしいですか？")) return;
+      keys.forEach(k => localStorage.setItem(k, data[k]));
+      alert("読み込みました");
+      render();
+    } catch(e) {
+      alert("バックアップファイルの形式が正しくありません");
+    }
+  };
+  reader.readAsText(f);
+}
 function calcHelper() {
-  const era=document.querySelector('input[name="era"]:checked').value; let y=parseInt(document.getElementById("h-year").value); const m=parseInt(document.getElementById("h-month").value), d=parseInt(document.getElementById("h-day").value); if(!y||!m||!d) return;
+  const era=document.querySelector('input[name="era"]:checked').value; let y=parseInt(document.getElementById("h-year").value); const m=parseInt(document.getElementById("h-month").value), d=parseInt(document.getElementById("h-day").value); if(!y||!m||!d||m<1||m>12||d<1||d>31) return;
   let ad=(era==="令和")?y+2018:(era==="平成")?y+1988:(era==="昭和")?y+1925:y;
-  let wa=(ad>=2019)?`令和${ad-2018===0?'元':ad-2018}年`:(ad>=1989)?`平成${ad-1988}年`:`昭和${ad-1925}年`;
-  const today=new Date(2026,3,4); let age=2026-ad; if(today.getMonth()+1<m||(today.getMonth()+1===m&&today.getDate()<d)) age--;
+  let wa=(ad>=2019)?(ad===2019?"令和元年":`令和${ad-2018}年`):(ad>=1989)?(ad===1989?"平成元年":`平成${ad-1988}年`):`昭和${ad-1925}年`;
+  const today=new Date(); let age=today.getFullYear()-ad; if(today.getMonth()+1<m||(today.getMonth()+1===m&&today.getDate()<d)) age--;
   document.getElementById("helper-result").innerHTML=`西暦:${ad}年 / ${wa}<br>現在 <b>${age}才</b>`;
   showFortune(m, d);
 }
@@ -300,6 +861,12 @@ function showFortune(m,d) {
   let mine=zs.find(z=>(m===z.s[0]&&d>=z.s[1])||(m===z.e[0]&&d<=z.e[1]))||zs[0];
   const fs=["笑顔を大切に！","直感が冴える日。","無理は禁物。","チャンスが巡ってきそう！","評価されます。","対人運アップ。","仕事を片付けるチャンス！","いつもと違う道を。","整理整頓が吉。","相談して。","諦めないで。","自信を持って発言を！"];
   const seed=m+d+new Date().getDate(); document.getElementById("fortune-box").style.display="block"; document.getElementById("zodiac-display").innerText="あなたは "+mine.n; document.getElementById("fortune-text").innerText=fs[seed%fs.length]; document.getElementById("lucky-food").innerText="ラッキーフード:うどん";
+}
+// Service Worker登録（オフラインキャッシュ用）
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {});
+  });
 }
 </script>
 </body>
