@@ -49,7 +49,17 @@
     .badge-item { background: #fff; border: 1px solid #d0d8ff; border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; font-weight: normal; }
     .badge-item b { font-size: 14px; color: #007aff; display: block; }
     .member-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dotted #ccc; font-size: 12px; }
-  </style>
+      .sched-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+    .sched-dow { text-align:center; font-size:11px; color:#888; padding:2px 0; }
+    .sched-cell { min-height:52px; border:1px solid #e5e5e5; border-radius:8px; padding:3px; font-size:11px; cursor:pointer; background:white; overflow:hidden; }
+    .sched-cell .dnum { font-weight:bold; font-size:12px; }
+    .sched-ev { font-size:9px; background:#e3f0ff; color:#007aff; border-radius:4px; padding:1px 3px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sched-past { background:#f2f2f2; color:#aaa; }
+    .sched-past .sched-ev { background:#e8e8e8; color:#999; }
+    .sched-today { border:2px solid #007aff; }
+    .sched-selected { outline:2px solid #ff9500; }
+    .sched-empty { border:none; background:transparent; cursor:default; }
+</style>
 </head>
 <body>
 
@@ -57,7 +67,7 @@
 <div id="tab-sales"></div>
 <div id="tab-partner" style="display:none;"></div>
 <div id="tab-rate" style="display:none;"></div>
-<div id="tab-prospect" style="display:none;"></div>
+<div id="tab-schedule" style="display:none;"></div>
 <div id="tab-team" style="display:none;"></div>
 
 <div class="fab" id="fab-btn" onclick="openForm()">＋</div>
@@ -65,7 +75,7 @@
 <div class="helper-overlay" id="helper-overlay">
   <div class="helper-box">
     <div style="display:flex; justify-content:space-between; margin-bottom:15px;">
-      <h3 style="margin:0;">生年月日 & 占い</h3>
+      <h3 style="margin:0;">生年月日・年齢</h3>
       <button onclick="closeHelper()" style="background:#ff3b30; color:white;">閉じる</button>
     </div>
     <div style="font-size:12px; margin-bottom:10px;">
@@ -80,11 +90,6 @@
       <input type="number" id="h-day" placeholder="日" style="width:50px;" oninput="calcHelper()">日
     </div>
     <div id="helper-result" style="background:#f0f7ff; padding:10px; border-radius:8px; font-weight:bold;">入力してください</div>
-    <div id="fortune-box" style="display:none; border-top:1px dashed #ccc; padding-top:10px; margin-top:10px;">
-      <b id="zodiac-display" style="color:#007aff;"></b><br>
-      <span id="fortune-text" style="font-size:13px;"></span><br>
-      <small id="lucky-food" style="color:#888;"></small>
-    </div>
   </div>
 </div>
 
@@ -102,6 +107,7 @@
     </div>
     <div class="check-grid">
       <label class="check-item"><input type="checkbox" id="chk_shared"> 共同</label>
+      <label class="check-item"><input type="checkbox" id="chk_planned"> 予定（計算に入れない）</label>
       <label class="check-item"><input type="checkbox" id="chk_receive"> レシーブ</label>
       <label class="check-item"><input type="checkbox" id="chk_currency"> カレンシー</label>
       <label class="check-item"><input type="checkbox" id="chk_present"> プレゼント</label>
@@ -203,7 +209,7 @@
   <div class="nav-item" onclick="switchTab('sales')">成績</div>
   <div class="nav-item" onclick="switchTab('partner')">提携</div>
   <div class="nav-item" onclick="switchTab('rate')">利率</div>
-  <div class="nav-item" onclick="switchTab('prospect')">見込み</div>
+  <div class="nav-item" onclick="switchTab('schedule')">予定表</div>
   <div class="nav-item" onclick="switchTab('team')">チーム</div>
 </div>
 
@@ -219,7 +225,7 @@ function saveFredKey(){
   updateFinanceData();
 }
 function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","team_members","team_members_v2","team_records","team_month_settings"];
+const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings"];
 let editingSalesId = null;
 let currentYear = new Date().getFullYear().toString();
 let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
@@ -228,6 +234,57 @@ let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
 let editingTeamId = null;
 let selectedTeamCat = "DL";
 let currentTeamMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; })(); // "YYYY-MM"（端末のローカル日付）
+
+// --- 🌟 予定表 ---
+let schedCursor = new Date(); schedCursor.setDate(1);
+let selectedSchedDate = null;
+function localDateStr(d){ d = d || new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
+function formatMD(ds){ if(!ds) return ""; const p = String(ds).split("-"); return p.length === 3 ? `${parseInt(p[1])}/${parseInt(p[2])}` : ds; }
+function loadSchedEvents(){ try { return JSON.parse(localStorage.getItem("schedule_events") || "[]"); } catch(e){ return []; } }
+function moveSchedMonth(delta){ schedCursor.setMonth(schedCursor.getMonth() + delta); renderSchedule(); }
+function selectSchedDay(ds){ selectedSchedDate = ds; renderSchedule(); }
+function addSchedEvent(){
+  const title = document.getElementById("schedTitle").value.trim();
+  if(!title){ alert("予定の内容を入力してください"); return; }
+  const time = document.getElementById("schedTime").value;
+  const memo = document.getElementById("schedMemo").value.trim();
+  const list = loadSchedEvents();
+  list.push({ id: Date.now(), date: selectedSchedDate, time, title, memo });
+  localStorage.setItem("schedule_events", JSON.stringify(list));
+  renderSchedule();
+}
+function deleteSchedEvent(id){
+  if(!confirm("この予定を削除しますか？")) return;
+  localStorage.setItem("schedule_events", JSON.stringify(loadSchedEvents().filter(i => i.id !== id)));
+  renderSchedule();
+}
+function renderSchedule(){
+  const el = document.getElementById("tab-schedule");
+  if(!el) return;
+  const todayStr = localDateStr();
+  if(!selectedSchedDate) selectedSchedDate = todayStr;
+  const y = schedCursor.getFullYear(), mo = schedCursor.getMonth();
+  const firstDow = new Date(y, mo, 1).getDay();
+  const lastDay = new Date(y, mo + 1, 0).getDate();
+  const events = loadSchedEvents();
+  const byDate = {};
+  events.forEach(ev => { (byDate[ev.date] = byDate[ev.date] || []).push(ev); });
+  Object.values(byDate).forEach(arr => arr.sort((a,b) => (a.time||"99:99").localeCompare(b.time||"99:99")));
+  let cells = ["日","月","火","水","木","金","土"].map(d => `<div class="sched-dow">${d}</div>`).join("");
+  for(let i = 0; i < firstDow; i++) cells += `<div class="sched-cell sched-empty"></div>`;
+  for(let d = 1; d <= lastDay; d++){
+    const ds = `${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+    const evs = byDate[ds] || [];
+    const cls = ["sched-cell", ds < todayStr ? "sched-past" : "", ds === todayStr ? "sched-today" : "", ds === selectedSchedDate ? "sched-selected" : ""].join(" ");
+    let evHtml = evs.slice(0,2).map(ev => `<div class="sched-ev">${ev.time ? ev.time + " " : ""}${escapeHtml(ev.title)}</div>`).join("");
+    if(evs.length > 2) evHtml += `<div class="sched-ev">+${evs.length - 2}件</div>`;
+    cells += `<div class="${cls}" onclick="selectSchedDay('${ds}')"><span class="dnum">${d}</span>${evHtml}</div>`;
+  }
+  const selEvs = (byDate[selectedSchedDate] || []);
+  const selPast = selectedSchedDate < todayStr;
+  const listHtml = selEvs.length ? selEvs.map(ev => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee; font-size:13px; ${selPast ? "color:#aaa;" : ""}"><div><b>${ev.time ? escapeHtml(ev.time) + " " : ""}${escapeHtml(ev.title)}</b>${ev.memo ? `<br><span style="font-size:11px;">${escapeHtml(ev.memo)}</span>` : ""}</div><button onclick="deleteSchedEvent(${ev.id})">削</button></div>`).join("") : `<div style="font-size:12px; color:#888;">予定はありません</div>`;
+  el.innerHTML = `<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><button onclick="moveSchedMonth(-1)">◀</button><b>${y}年${mo+1}月</b><button onclick="moveSchedMonth(1)">▶</button></div><div class="sched-grid">${cells}</div><div style="font-size:11px; color:#888; margin-top:6px;">終わった日はグレーで表示されます。日付をタップすると予定を追加できます。</div></div><div class="card"><b>${formatMD(selectedSchedDate)}の予定</b><div style="margin:8px 0;">${listHtml}</div><div class="input-row"><input type="time" id="schedTime" style="flex:1;"><input id="schedTitle" placeholder="予定の内容" style="flex:2;"></div><div class="input-row"><input id="schedMemo" placeholder="メモ（任意）" style="flex:2;"><button class="primary" onclick="addSchedEvent()">追加</button></div></div>`;
+}
 
 // --- 🌟 利率タブ：本日・前日比・15日比 ---
 window.onload = function() {
@@ -254,6 +311,7 @@ window.onload = function() {
             <div class="rate-diff"><span class="diff-label">15日比</span> 為：<span id="audRateDiff15">--</span> / 利：<span id="audIntDiff15">--</span></div>
           </div>
         </div>
+        <div id="fxNote" style="font-size:11px; color:#888; margin-top:4px;"></div>
         <h3 style="margin-top:20px; font-size:14px;">履歴 (1日・16日)</h3>
         <div id="rateHistory" style="font-size:11px; background:#f9f9f9; padding:8px; border-radius:8px; max-height:160px; overflow-y:auto; line-height:1.6;">履歴収集中...</div>
       </div>
@@ -278,52 +336,84 @@ window.onload = function() {
   updateFinanceData(); render();
 };
 
+function showFx(uR, aR, note){
+  const u = document.getElementById("usdRate"), a = document.getElementById("audRate"), n = document.getElementById("fxNote");
+  if(u && uR) u.textContent = uR.toFixed(2) + "円";
+  if(a && aR) a.textContent = aR.toFixed(2) + "円";
+  if(n) n.textContent = note || "";
+}
 async function updateFinanceData() {
   const histEl = document.getElementById("rateHistory");
+  const today = localDateStr();
+  let h = [];
+  try { h = JSON.parse(localStorage.getItem("fin_v12") || "[]"); } catch(e){ h = []; }
+  // 保存済みの為替をまず表示（取得できなくても前回の値が見える）
+  let savedFx = null;
+  try { savedFx = JSON.parse(localStorage.getItem("fx_latest") || "null"); } catch(e){ savedFx = null; }
+  if(savedFx){ showFx(savedFx.uR, savedFx.aR, `保存：${formatMD(savedFx.d)}`); if(!h.find(x => x.d === savedFx.d)) h.push({ d: savedFx.d, uR: savedFx.uR, aR: savedFx.aR, uI: null, aI: null }); }
+  let curUSD = savedFx ? savedFx.uR : null, curAUD = savedFx ? savedFx.aR : null, fxOk = false;
   try {
     const fx = await fetch("https://open.er-api.com/v6/latest/USD").then(r => r.json());
-    const curUSD = fx.rates.JPY; const curAUD = (1/fx.rates.AUD)*fx.rates.JPY;
-    document.getElementById("usdRate").innerText = curUSD.toFixed(2) + "円";
-    document.getElementById("audRate").innerText = curAUD.toFixed(2) + "円";
-
-    const key = getFredKey();
-    const statusEl = document.getElementById("fredKeyStatus");
-    if(statusEl) statusEl.innerText = key ? "APIキー設定済み" : "APIキー未設定（利率は表示されません）";
-    if(!key){
-      document.getElementById("usdInterest").innerText = "キー未設定";
-      document.getElementById("audInterest").innerText = "キー未設定";
-      if(histEl) histEl.innerText = "FRED APIキーを設定すると利率と履歴が表示されます。";
-      return;
-    }
-
+    curUSD = fx.rates.JPY; curAUD = (1/fx.rates.AUD)*fx.rates.JPY; fxOk = true;
+    localStorage.setItem("fx_latest", JSON.stringify({ d: today, uR: curUSD, aR: curAUD }));
+    let te = h.find(x => x.d === today);
+    if(te){ te.uR = curUSD; te.aR = curAUD; } else { h.push({ d: today, uR: curUSD, aR: curAUD, uI: null, aI: null }); }
+    showFx(curUSD, curAUD, `更新：${formatMD(today)}`);
+  } catch(e) {
+    if(savedFx) showFx(savedFx.uR, savedFx.aR, `取得に失敗したため保存値（${formatMD(savedFx.d)}）を表示中`);
+  }
+  // 為替の前日比・15日比（保存履歴から計算。FREDキー不要）
+  const fxHist = h.filter(x => x.uR).sort((a,b) => new Date(b.d) - new Date(a.d));
+  if(curUSD){
+    const prev = fxHist.find(x => x.d < today);
+    if(prev){ setDiff("usdRateDiff1", curUSD - prev.uR, "円"); if(prev.aR && curAUD) setDiff("audRateDiff1", curAUD - prev.aR, "円"); }
+    const d15 = localDateStr(new Date(Date.now() - 15 * 86400000));
+    const p15 = fxHist.find(x => x.d <= d15);
+    if(p15){ setDiff("usdRateDiff15", curUSD - p15.uR, "円"); if(p15.aR && curAUD) setDiff("audRateDiff15", curAUD - p15.aR, "円"); }
+  }
+  const renderHist = () => {
+    if(!histEl) return;
+    const rows = h.filter(x => (x.d.endsWith("-01") || x.d.endsWith("-16")) && (x.uR || x.uI)).slice(0,10)
+      .map(x => `<div>${x.d}: 米${x.uR ? x.uR.toFixed(1) : '--'}円 (${x.uI != null ? x.uI + '%' : '--'}) / 豪${x.aR ? x.aR.toFixed(1) : '--'}円 (${x.aI != null ? x.aI + '%' : '--'})</div>`).join('');
+    histEl.innerHTML = rows || "履歴収集中...";
+  };
+  const saveHist = () => { h.sort((a,b) => new Date(b.d) - new Date(a.d)); localStorage.setItem("fin_v12", JSON.stringify(h.slice(0,100))); renderHist(); };
+  const key = getFredKey();
+  const statusEl = document.getElementById("fredKeyStatus");
+  if(statusEl) statusEl.textContent = key ? "APIキー設定済み" : "APIキー未設定（利率は表示されません）";
+  if(!key){
+    document.getElementById("usdInterest").textContent = "キー未設定";
+    document.getElementById("audInterest").textContent = "キー未設定";
+    saveHist();
+    return;
+  }
+  try {
     const uO = await fetchFred("DGS10"); const aO = await fetchFred("IRLTLT01AUM156N");
     if(!Array.isArray(uO) || !uO.length || !Array.isArray(aO) || !aO.length) throw new Error("FRED data empty");
-    document.getElementById("usdInterest").innerText = parseFloat(uO[0].value).toFixed(2) + "%";
-    document.getElementById("audInterest").innerText = parseFloat(aO[0].value).toFixed(2) + "%";
-
-    // 豪ドル金利は月次データのため、日付で対応付ける（その日以前で最新の値）
+    document.getElementById("usdInterest").textContent = parseFloat(uO[0].value).toFixed(2) + "%";
+    document.getElementById("audInterest").textContent = parseFloat(aO[0].value).toFixed(2) + "%";
     const auFor = (date) => { const hit = aO.find(o => o.date <= date); return hit ? parseFloat(hit.value) : null; };
-
-    let h = JSON.parse(localStorage.getItem("fin_v12") || "[]");
-    const today = new Date().toISOString().split('T')[0];
     uO.forEach((o) => {
       const aI = auFor(o.date);
       if(aI === null || isNaN(parseFloat(o.value))) return;
-      if(!h.find(x => x.d === o.date)) h.push({d: o.date, uR: (o.date===today?curUSD:null), aR: (o.date===today?curAUD:null), uI: parseFloat(o.value), aI: aI});
-      else if(o.date === today) { let idx = h.findIndex(x => x.d === today); h[idx].uR = curUSD; h[idx].aR = curAUD; h[idx].uI = parseFloat(o.value); h[idx].aI = aI; }
+      let e = h.find(x => x.d === o.date);
+      if(e){ e.uI = parseFloat(o.value); e.aI = aI; }
+      else h.push({ d: o.date, uR: null, aR: null, uI: parseFloat(o.value), aI: aI });
     });
     h.sort((a,b) => new Date(b.d) - new Date(a.d));
-    if(h.length > 1) { const p = h[1]; if(p.uR) setDiff("usdRateDiff1", curUSD-p.uR, "円"); if(p.aR) setDiff("audRateDiff1", curAUD-p.aR, "円"); setDiff("usdIntDiff1", parseFloat(uO[0].value)-p.uI, "%"); setDiff("audIntDiff1", parseFloat(aO[0].value)-p.aI, "%"); }
-    const p15 = h.find(x => x.d <= new Date(new Date().setDate(new Date().getDate()-15)).toISOString().split('T')[0]);
-    if(p15) { if(p15.uR) setDiff("usdRateDiff15", curUSD-p15.uR, "円"); if(p15.aR) setDiff("audRateDiff15", curAUD-p15.aR, "円"); setDiff("usdIntDiff15", parseFloat(uO[0].value)-p15.uI, "%"); setDiff("audIntDiff15", parseFloat(aO[0].value)-p15.aI, "%"); }
-    if(histEl) histEl.innerHTML = h.filter(x => x.d.endsWith("-01") || x.d.endsWith("-16")).slice(0,10).map(x => `<div>${x.d}: 米${x.uR?x.uR.toFixed(1):'--'}円 (${x.uI}%) / 豪${x.aR?x.aR.toFixed(1):'--'}円 (${x.aI}%)</div>`).join('');
-    localStorage.setItem("fin_v12", JSON.stringify(h.slice(0,100)));
+    const intHist = h.filter(x => x.uI != null);
+    if(intHist.length > 1) { const p = intHist[1]; setDiff("usdIntDiff1", parseFloat(uO[0].value)-p.uI, "%"); if(p.aI != null) setDiff("audIntDiff1", parseFloat(aO[0].value)-p.aI, "%"); }
+    const d15 = localDateStr(new Date(Date.now() - 15 * 86400000));
+    const p15 = intHist.find(x => x.d <= d15);
+    if(p15) { setDiff("usdIntDiff15", parseFloat(uO[0].value)-p15.uI, "%"); if(p15.aI != null) setDiff("audIntDiff15", parseFloat(aO[0].value)-p15.aI, "%"); }
+    saveHist();
   } catch(e) {
-    if(histEl) histEl.innerText = "データの取得に失敗しました。通信環境やAPIキーを確認してください。";
+    saveHist();
+    if(histEl && !fxOk) histEl.textContent = "データの取得に失敗しました。通信環境やAPIキーを確認してください。";
   }
 }
 async function fetchFred(id) { const u = `https://api.stlouisfed.org/fred/series/observations?series_id=${id}&api_key=${encodeURIComponent(getFredKey())}&file_type=json&sort_order=desc&limit=20`; const d = await fetch("https://corsproxy.io/?" + encodeURIComponent(u)).then(r => r.json()); if(!d.observations) throw new Error("FRED error"); return d.observations; }
-function setDiff(id, v, u) { const el = document.getElementById(id); if(!el) return; el.innerText = (v>0?"+":"") + v.toFixed(2) + u; el.style.color = v>0 ? "red" : "blue"; }
+function setDiff(id, v, u) { const el = document.getElementById(id); if(!el) return; el.textContent = (v>0?"+":"") + v.toFixed(2) + u; el.style.color = v>0 ? "red" : "blue"; }
 
 // --- 🌟 成績計算エンジン ---
 function getProductCalcData(type, amount, monthStr) {
@@ -345,14 +435,13 @@ function getProductCalcData(type, amount, monthStr) {
 function render(){
   const allSales = JSON.parse(localStorage.getItem("sales") || "[]");
   const partnerList = JSON.parse(localStorage.getItem("partner") || "[]");
-  const prospectList = JSON.parse(localStorage.getItem("prospect") || "[]");
 
   let years = new Set([new Date().getFullYear().toString()]);
   allSales.forEach(s => { if(s.month) years.add(s.month.split("-")[0]); });
   document.getElementById("year-tab-container").innerHTML = Array.from(years).sort((a,b)=>b-a).map(y => `<div class="year-tab ${y===currentYear?'active':''}" onclick="currentYear='${y}';render();">${y}年</div>`).join('');
 
   const list = allSales.filter(s => s.month && s.month.startsWith(currentYear));
-  let monthly = {}; let kTot = {c:0, a:0}; let jTot = {c:0, a:0};
+  let monthly = {}; let kTot = {c:0, a:0}; let jTot = {c:0, a:0}; let kDL = 0, kDFL = 0;
   const kP = [[4,5,6],[7,8,9],[10,11,12],[1,2,3]], jP = [[3,4,5,6,7,8],[9,10,11,12,1,2]];
 
   list.forEach(s => {
@@ -363,23 +452,31 @@ function render(){
     let m = parseInt(s.month.split("-")[1]);
     if(!monthly[m]) monthly[m] = { items: [] };
     monthly[m].items.push({...s, fA, fC, typeNm, kR:calc.rates.kR, jR:calc.rates.jR, isDFL:calc.isDFL});
-    if(kP[keepIndex].includes(m)){ kTot.c += fC; kTot.a += fA * calc.rates.kR; }
-    if(jP[jobIndex].includes(m)){ jTot.c += fC; jTot.a += fA * calc.rates.jR; }
+    if(!s.planned){
+      if(kP[keepIndex].includes(m)){ kTot.c += fC; kTot.a += fA * calc.rates.kR; if(calc.isDFL) kDFL += fA * calc.rates.kR; else kDL += fA * calc.rates.kR; }
+      if(jP[jobIndex].includes(m)){ jTot.c += fC; jTot.a += fA * calc.rates.jR; }
+    }
   });
 
   const bDown = kP[keepIndex].map(m => {
-    let c=0, a=0; if(monthly[m]) { monthly[m].items.forEach(i => { c+=i.fC; a+=i.fA*i.kR; }); }
+    let c=0, a=0; if(monthly[m]) { monthly[m].items.forEach(i => { if(i.planned) return; c+=i.fC; a+=i.fA*i.kR; }); }
     return `${m}月：${c.toFixed(1)}件${Math.floor(a)}万`;
   }).join(' / ');
 
-  let sHtml = `<div class="card header"><button onclick="keepIndex=(keepIndex+3)%4;render()">◀</button> 四半期合計 ${currentYear}年 ${keepIndex+1}期 <button onclick="keepIndex=(keepIndex+1)%4;render()">▶</button><br>現在：${kTot.c.toFixed(1)}件 ${Math.floor(kTot.a)}万<br><span style="font-size:12px; font-weight:normal;">キープ残：${(2-kTot.c).toFixed(1)}件 ${Math.max(0,3000-Math.floor(kTot.a))}万 / アップ残：${(4-kTot.c).toFixed(1)}件 ${Math.max(0,6000-Math.floor(kTot.a))}万<br>(${bDown})</span></div><div class="card header"><button onclick="jobIndex=(jobIndex+1)%2;render()">◀</button> 職選合計 ${jobIndex===0?"前半":"後半"} <button onclick="jobIndex=(jobIndex+1)%2;render()">▶</button><br>現在：${jTot.c.toFixed(1)}件 ${Math.floor(jTot.a)}万<br><span style="font-size:12px; font-weight:normal;">デザイナー残：${(9-jTot.c).toFixed(1)}件 ${Math.max(0,1800-Math.floor(jTot.a))}万 / チーフ残：${(12-jTot.c).toFixed(1)}件 ${Math.max(0,6000-Math.floor(jTot.a))}万</span></div>`;
+  const keepTotRem = Math.max(0, 3000 - Math.floor(kTot.a));
+  const keepDLRem = Math.max(0, 2400 - Math.floor(kDL));
+  const keepDFLRem = Math.max(0, keepTotRem - keepDLRem);
+  const upTotRem = Math.max(0, 4200 - Math.floor(kTot.a));
+  const upDLRem = Math.max(0, 3300 - Math.floor(kDL));
+  const upDFLRem = Math.max(0, upTotRem - upDLRem);
+  let sHtml = `<div class="card header"><button onclick="keepIndex=(keepIndex+3)%4;render()">◀</button> 四半期合計 ${currentYear}年 ${keepIndex+1}期 <button onclick="keepIndex=(keepIndex+1)%4;render()">▶</button><br>現在：${kTot.c.toFixed(1)}件 ${Math.floor(kTot.a)}万（DL ${Math.floor(kDL)}万 / DFL ${Math.floor(kDFL)}万）<br><span style="font-size:12px; font-weight:normal;">キープ残：${(2-kTot.c).toFixed(1)}件 総合${keepTotRem}万（DL残${keepDLRem}万 / DFL残${keepDFLRem}万）<br>アップ残：${(4-kTot.c).toFixed(1)}件 総合${upTotRem}万（DL残${upDLRem}万 / DFL残${upDFLRem}万）<br>(${bDown})</span></div><div class="card header"><button onclick="jobIndex=(jobIndex+1)%2;render()">◀</button> 職選合計 ${jobIndex===0?"前半":"後半"} <button onclick="jobIndex=(jobIndex+1)%2;render()">▶</button><br>現在：${jTot.c.toFixed(1)}件 ${Math.floor(jTot.a)}万<br><span style="font-size:12px; font-weight:normal;">デザイナー残：${(9-jTot.c).toFixed(1)}件 ${Math.max(0,1800-Math.floor(jTot.a))}万 / チーフ残：${(12-jTot.c).toFixed(1)}件 ${Math.max(0,6000-Math.floor(jTot.a))}万</span></div>`;
 
   Object.keys(monthly).sort((a,b)=>b-a).forEach(m => {
     let items = monthly[m].items; let mC_DL=0, mC_DFL=0, mK_DL=0, mK_DFL=0, mJ_DL=0, mJ_DFL=0;
     sHtml += `<div class="card"><b>${m}月分</b><br>`;
     items.forEach(i => {
-      if(i.isDFL) { mC_DFL += i.fC; mK_DFL += i.fA * i.kR; mJ_DFL += i.fA * i.jR; } else { mC_DL += i.fC; mK_DL += i.fA; mJ_DL += i.fA; }
-      sHtml += `<div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px; border-bottom:1px dotted #ccc;"><div>${(i.date||"").slice(8)}日 ${i.fC}件 ${Math.floor(i.fA)}万 <span style="color:#007aff;">${i.shared?"共":""}${i.typeNm}</span></div><div><button onclick="editSales(${i.id})">編</button><button onclick="deleteSales(${i.id})">削</button></div></div>`;
+      if(!i.planned){ if(i.isDFL) { mC_DFL += i.fC; mK_DFL += i.fA * i.kR; mJ_DFL += i.fA * i.jR; } else { mC_DL += i.fC; mK_DL += i.fA; mJ_DL += i.fA; } }
+      sHtml += `<div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:12px; border-bottom:1px dotted #ccc; ${i.planned ? "opacity:0.55;" : ""}"><div>${formatMD(i.date)} ${i.fC}件 ${Math.floor(i.fA)}万 <span style="color:#007aff;">${i.shared?"共":""}${i.typeNm}</span>${i.planned ? ' <span style="color:#888;">(予定)</span>' : ""}</div><div style="display:flex; gap:4px; align-items:center;"><label style="font-size:11px;"><input type="checkbox" ${i.planned ? "checked" : ""} onchange="togglePlanned(${i.id}, this.checked)">予定</label><button onclick="editSales(${i.id})">編</button><button onclick="deleteSales(${i.id})">削</button></div></div>`;
     });
     sHtml += `<div style="margin-top:8px; font-size:11px; line-height:1.5;"><b>合計：</b>DL ${mC_DL.toFixed(1)} + DFL ${mC_DFL.toFixed(1)} = ${(mC_DL + mC_DFL).toFixed(1)}件<br><b>DL：</b>DL ${Math.floor(mK_DL)} + DFL ${Math.floor(mK_DFL)} = ${Math.floor(mK_DL + mK_DFL)}万<br><b>職選：</b>DL ${Math.floor(mJ_DL)} + DFL ${Math.floor(mJ_DFL)} = ${Math.floor(mJ_DL + mJ_DFL)}万</div></div>`;
   });
@@ -387,14 +484,12 @@ function render(){
   document.getElementById("tab-sales").innerHTML = sHtml;
 
   // 提携
-  let pTabH = `<div class="card"><div style="display:flex; justify-content:space-between;"><b>提携入力</b><button onclick="openHelper()" style="font-size:10px; padding:2px 5px; background:#e3f0ff;">🎂 年齢・占い</button></div><br><div class="input-row"><select id="pType" onchange="previewPartner()"><option value="レシーブ">レシーブ</option><option value="カレンシー">カレンシー</option><option value="プレゼント">プレゼント</option><option value="ストーリー">ストーリー</option><option value="自動車">自動車</option><option value="損保その他">損保その他</option><option value="アフラック">アフラック</option><option value="自動車更改">自動車更改</option></select><input id="pAmt" type="number" placeholder="万" oninput="previewPartner()"><label class="check-item" style="background:#eee; padding:5px; border-radius:8px;"><input type="checkbox" id="pShared" onchange="previewPartner()">共</label><button class="primary" onclick="savePartner()">追加</button></div><div id="pPreview" style="font-size:12px; color:#007aff; font-weight:bold; height:15px; margin-top:5px;"></div></div>`;
+  let pTabH = `<div class="card"><div style="display:flex; justify-content:space-between;"><b>提携入力</b><button onclick="openHelper()" style="font-size:10px; padding:2px 5px; background:#e3f0ff;">🎂 年齢計算</button></div><br><div class="input-row"><select id="pType" onchange="previewPartner()"><option value="レシーブ">レシーブ</option><option value="カレンシー">カレンシー</option><option value="プレゼント">プレゼント</option><option value="ストーリー">ストーリー</option><option value="自動車">自動車</option><option value="損保その他">損保その他</option><option value="アフラック">アフラック</option><option value="自動車更改">自動車更改</option></select><input id="pAmt" type="number" placeholder="万" oninput="previewPartner()"><label class="check-item" style="background:#eee; padding:5px; border-radius:8px;"><input type="checkbox" id="pShared" onchange="previewPartner()">共</label><button class="primary" onclick="savePartner()">追加</button></div><div id="pPreview" style="font-size:12px; color:#007aff; font-weight:bold; height:15px; margin-top:5px;"></div></div>`;
   partnerList.forEach(i => { let c = getProductCalcData(i.type, i.amount, new Date().toISOString().slice(0,7)); let dA = i.shared?c.baseAmt/2:c.baseAmt, dC = i.shared?Math.ceil((c.finalC/2)*10)/10:c.finalC; pTabH += `<div class="card"><b>${i.type}</b><div style="display:flex; justify-content:space-between; margin-top:8px; font-size:13px;"><div>${dC}件 ${Math.floor(dA)}万${i.shared?'(共)':''} → DL:${Math.floor(dA*c.rates.kR)}/職:${Math.floor(dA*c.rates.jR)}</div><button onclick="deletePartner(${i.id})">削</button></div></div>`; });
   document.getElementById("tab-partner").innerHTML = pTabH;
 
-  // 見込み
-  let pTC=0, pTA=0, pListH=""; prospectList.forEach(i => { pTC+=i.cases; pTA+=i.amount; pListH+=`<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #eee; font-size:13px;"><div>${escapeHtml(i.name)}：${i.cases}件 ${i.amount}万</div><button onclick="deleteProspect(${i.id})">削</button></div>`; });
-  let bc=0, ba=0; if(currentTotalCat==="職選"){bc=jTot.c; ba=jTot.a;} else if(currentTotalCat==="月"){ let nm=new Date().getMonth()+1; if(monthly[nm]) monthly[nm].items.forEach(i=>{bc+=i.fC; ba+=i.fA*i.jR;});}
-  document.getElementById("tab-prospect").innerHTML = `<div class="card"><h3>見込み入力</h3><div class="input-row"><input id="proName" placeholder="名前" style="flex:2;"><select id="proCas" style="flex:1;"><option value="0.5">0.5</option><option value="1" selected>1</option></select><input id="proAmt" type="number" placeholder="万" style="flex:1;"><button class="primary" onclick="saveProspect()">保存</button></div></div><div class="card"><b>見込計：${pTC.toFixed(1)}件 / ${Math.floor(pTA)}万</b><br><br>${pListH || 'なし'}<div style="margin-top:10px; padding-top:10px; border-top:2px solid #333; font-weight:bold;">合計 <select onchange="currentTotalCat=this.value; render();"><option value="職選" ${currentTotalCat==="職選"?"selected":""}>職選</option><option value="月" ${currentTotalCat==="月"?"selected":""}>月</option></select> ：${(bc+pTC).toFixed(1)}件 / ${Math.floor(ba+pTA)}万</div></div>`;
+  // 予定表
+  renderSchedule();
 
   // チームタブ描画
   renderTeam();
@@ -756,6 +851,7 @@ function switchTab(t){
   document.getElementById("year-tab-container").style.display=(t==="sales")?"flex":"none";
   document.getElementById("fab-btn").style.display=(t==="sales")?"block":"none";
   if(t === "team") renderTeam();
+  if(t === "schedule") renderSchedule();
 }
 function resetSalesForm(){
   editingSalesId = null;
@@ -765,7 +861,7 @@ function resetSalesForm(){
   document.getElementById("month").value = "";
   document.getElementById("dateBtn").innerText = "日付";
   document.getElementById("monthBtn").innerText = "月分";
-  ["chk_shared","chk_receive","chk_currency","chk_present","chk_story","chk_auto","chk_other","chk_aflac","chk_auto_rev"].forEach(id => document.getElementById(id).checked = false);
+  ["chk_shared","chk_planned","chk_receive","chk_currency","chk_present","chk_story","chk_auto","chk_other","chk_aflac","chk_auto_rev"].forEach(id => document.getElementById(id).checked = false);
 }
 function openForm(){ resetSalesForm(); document.getElementById("modal").style.display="block"; }
 function closeForm(){ editingSalesId = null; document.getElementById("modal").style.display="none"; }
@@ -774,7 +870,7 @@ function saveSales(){
   if(!mVal){ alert("「月分」を選んでください"); return; }
   const amtRaw = document.getElementById("amount").value;
   if(amtRaw === "" || isNaN(parseFloat(amtRaw))){ alert("金額を入力してください"); return; }
-  let data = { id:(editingSalesId !== null ? editingSalesId : Date.now()), cases:parseFloat(document.getElementById("cases").value), amount:parseFloat(amtRaw), date:document.getElementById("date").value, month:mVal, shared:document.getElementById("chk_shared").checked, receive:document.getElementById("chk_receive").checked, currency:document.getElementById("chk_currency").checked, present:document.getElementById("chk_present").checked, story:document.getElementById("chk_story").checked, auto:document.getElementById("chk_auto").checked, other:document.getElementById("chk_other").checked, aflac:document.getElementById("chk_aflac").checked, auto_rev:document.getElementById("chk_auto_rev").checked };
+  let data = { id:(editingSalesId !== null ? editingSalesId : Date.now()), cases:parseFloat(document.getElementById("cases").value), amount:parseFloat(amtRaw), date:document.getElementById("date").value, month:mVal, shared:document.getElementById("chk_shared").checked, planned:document.getElementById("chk_planned").checked, receive:document.getElementById("chk_receive").checked, currency:document.getElementById("chk_currency").checked, present:document.getElementById("chk_present").checked, story:document.getElementById("chk_story").checked, auto:document.getElementById("chk_auto").checked, other:document.getElementById("chk_other").checked, aflac:document.getElementById("chk_aflac").checked, auto_rev:document.getElementById("chk_auto_rev").checked };
   let list = JSON.parse(localStorage.getItem("sales") || "[]");
   if(editingSalesId !== null){
     const idx = list.findIndex(i => i.id === editingSalesId);
@@ -783,6 +879,13 @@ function saveSales(){
     list.push(data);
   }
   localStorage.setItem("sales", JSON.stringify(list)); closeForm(); render();
+}
+function togglePlanned(id, checked){
+  let list = JSON.parse(localStorage.getItem("sales") || "[]");
+  const i = list.find(x => x.id === id);
+  if(!i) return;
+  i.planned = !!checked;
+  localStorage.setItem("sales", JSON.stringify(list)); render();
 }
 function deleteSales(id){
   if(!confirm("この成績を削除しますか？")) return;
@@ -795,7 +898,7 @@ function editSales(id){
   document.getElementById("cases").value = i.cases; document.getElementById("amount").value = i.amount; document.getElementById("date").value = i.date || ""; document.getElementById("month").value = i.month;
   document.getElementById("dateBtn").innerText = i.date ? i.date.slice(5) : "日付";
   document.getElementById("monthBtn").innerText = i.month ? i.month.split('-')[1] + '月' : "月分";
-  document.getElementById("chk_shared").checked = !!i.shared; document.getElementById("chk_receive").checked = !!i.receive; document.getElementById("chk_currency").checked = !!i.currency; document.getElementById("chk_present").checked = !!i.present; document.getElementById("chk_story").checked = !!i.story; document.getElementById("chk_auto").checked = !!i.auto; document.getElementById("chk_other").checked = !!i.other; document.getElementById("chk_aflac").checked = !!i.aflac; document.getElementById("chk_auto_rev").checked = !!i.auto_rev;
+  document.getElementById("chk_shared").checked = !!i.shared; document.getElementById("chk_planned").checked = !!i.planned; document.getElementById("chk_receive").checked = !!i.receive; document.getElementById("chk_currency").checked = !!i.currency; document.getElementById("chk_present").checked = !!i.present; document.getElementById("chk_story").checked = !!i.story; document.getElementById("chk_auto").checked = !!i.auto; document.getElementById("chk_other").checked = !!i.other; document.getElementById("chk_aflac").checked = !!i.aflac; document.getElementById("chk_auto_rev").checked = !!i.auto_rev;
   document.getElementById("modal").style.display="block";
 }
 function previewPartner(){
@@ -810,22 +913,6 @@ function savePartner(){
   let list=JSON.parse(localStorage.getItem("partner")||"[]"); list.push({id:Date.now(),type,amount:amt,shared}); localStorage.setItem("partner", JSON.stringify(list)); render();
 }
 function deletePartner(id){ if(!confirm("この提携を削除しますか？")) return; let list=JSON.parse(localStorage.getItem("partner")||"[]").filter(i=>i.id!==id); localStorage.setItem("partner", JSON.stringify(list)); render(); }
-function saveProspect(){
-  let name=document.getElementById("proName").value.trim(), cas=parseFloat(document.getElementById("proCas").value), amt=parseFloat(document.getElementById("proAmt").value); if(!name||isNaN(amt)){ alert("名前と金額を入力してください"); return; }
-  let list=JSON.parse(localStorage.getItem("prospect")||"[]"); list.push({id:Date.now(),name,cases:cas,amount:amt}); localStorage.setItem("prospect", JSON.stringify(list)); render();
-}
-function deleteProspect(id){ if(!confirm("この見込みを削除しますか？")) return; let list=JSON.parse(localStorage.getItem("prospect")||"[]").filter(i=>i.id!==id); localStorage.setItem("prospect", JSON.stringify(list)); render(); }
-function exportData(){
-  const data = { app:"sales-app", version:1, exportedAt:new Date().toISOString(), data:{} };
-  BACKUP_KEYS.forEach(k => { const v = localStorage.getItem(k); if(v !== null) data.data[k] = v; });
-  const blob = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  const d = new Date();
-  a.download = `sales-backup-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-}
 function importData(ev){
   const f = ev.target.files && ev.target.files[0];
   ev.target.value = "";
@@ -854,13 +941,6 @@ function calcHelper() {
   let wa=(ad>=2019)?(ad===2019?"令和元年":`令和${ad-2018}年`):(ad>=1989)?(ad===1989?"平成元年":`平成${ad-1988}年`):`昭和${ad-1925}年`;
   const today=new Date(); let age=today.getFullYear()-ad; if(today.getMonth()+1<m||(today.getMonth()+1===m&&today.getDate()<d)) age--;
   document.getElementById("helper-result").innerHTML=`西暦:${ad}年 / ${wa}<br>現在 <b>${age}才</b>`;
-  showFortune(m, d);
-}
-function showFortune(m,d) {
-  const zs=[{n:"山羊座",s:[12,22],e:[1,19]},{n:"水瓶座",s:[1,20],e:[2,18]},{n:"魚座",s:[2,19],e:[3,20]},{n:"牡羊座",s:[3,21],e:[4,19]},{n:"牡牛座",s:[4,20],e:[5,20]},{n:"双子座",s:[5,21],e:[6,21]},{n:"蟹座",s:[6,22],e:[7,22]},{n:"獅子座",s:[7,23],e:[8,22]},{n:"乙女座",s:[8,23],e:[9,22]},{n:"天秤座",s:[9,23],e:[10,23]},{n:"蠍座",s:[10,24],e:[11,22]},{n:"射手座",s:[11,23],e:[12,21]}];
-  let mine=zs.find(z=>(m===z.s[0]&&d>=z.s[1])||(m===z.e[0]&&d<=z.e[1]))||zs[0];
-  const fs=["笑顔を大切に！","直感が冴える日。","無理は禁物。","チャンスが巡ってきそう！","評価されます。","対人運アップ。","仕事を片付けるチャンス！","いつもと違う道を。","整理整頓が吉。","相談して。","諦めないで。","自信を持って発言を！"];
-  const seed=m+d+new Date().getDate(); document.getElementById("fortune-box").style.display="block"; document.getElementById("zodiac-display").innerText="あなたは "+mine.n; document.getElementById("fortune-text").innerText=fs[seed%fs.length]; document.getElementById("lucky-food").innerText="ラッキーフード:うどん";
 }
 // Service Worker登録（オフラインキャッシュ用）
 if ("serviceWorker" in navigator) {
