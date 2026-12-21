@@ -49,6 +49,13 @@
     .badge-item { background: #fff; border: 1px solid #d0d8ff; border-radius: 8px; padding: 6px; text-align: center; font-size: 11px; font-weight: normal; }
     .badge-item b { font-size: 14px; color: #007aff; display: block; }
     .member-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dotted #ccc; font-size: 12px; }
+    .badge-grid6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+    .q-head { display:flex; justify-content:space-between; align-items:center; padding:10px 4px; cursor:pointer; font-weight:bold; font-size:14px; border-bottom:2px solid #d0d8ff; }
+    .q-total { font-size:11px; font-weight:normal; color:#666; }
+    .m-head { display:flex; justify-content:space-between; align-items:center; padding:8px 2px; cursor:pointer; font-size:13px; font-weight:bold; border-bottom:1px dashed #ccc; }
+    .m-period-btn { font-size:11px; background:#eef2ff; border:1px solid #d0d8ff; border-radius:6px; padding:3px 7px; color:#335; }
+    .personal-row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px dotted #ddd; font-size:12px; }
+    .team-sec-title { font-size:12px; font-weight:bold; margin:10px 0 4px; }
       .sched-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
     .sched-dow { text-align:center; font-size:11px; color:#888; padding:2px 0; }
     .sched-cell { min-height:52px; border:1px solid #e5e5e5; border-radius:8px; padding:3px; font-size:11px; cursor:pointer; background:white; overflow:hidden; }
@@ -154,8 +161,13 @@
     <div id="tPreview" style="font-size:11px; color:#007aff; font-weight:bold; margin-bottom:10px; min-height:14px;"></div>
     <div style="font-size:12px; color:#666; margin-bottom:4px;">日付</div>
     <div class="input-row">
-      <input type="date" id="tDate">
+      <input type="date" id="tDate" onchange="updateTeamMonthPreview()">
     </div>
+    <div style="font-size:12px; color:#666; margin-bottom:4px;">何月分に入れるか</div>
+    <div class="input-row">
+      <select id="tMonth" onchange="updateTeamMonthPreview()"></select>
+    </div>
+    <div id="tMonthPreview" style="font-size:11px; color:#007aff; font-weight:bold; margin-bottom:10px; min-height:14px;"></div>
     <button class="primary" style="width:100%; padding:14px;" onclick="saveTeamRecord()">保存</button>
     <button onclick="closeTeamModal()" style="width:100%; background:none; margin-top:10px;">キャンセル（変更しない）</button>
   </div>
@@ -179,6 +191,20 @@
   </div>
 </div>
 
+<!-- チーム月 期間設定モーダル -->
+<div class="modal" id="team-period-modal">
+<div class="modal-content">
+<h3 style="margin-top:0;">期間設定（<span id="periodMonthLabel"></span>）</h3>
+<div style="font-size:11px; color:#666; margin-bottom:12px;">この期間の日付の実績が、自動振り分けでこの月分に入ります。手動で月分を選んだ実績は動きません。</div>
+<div style="font-size:12px; margin-bottom:4px;"><b>開始日</b></div>
+<div class="input-row"><input type="date" id="tpStart"></div>
+<div style="font-size:12px; margin-bottom:4px;"><b>終了日</b></div>
+<div class="input-row"><input type="date" id="tpEnd"></div>
+<button class="primary" style="width:100%; padding:14px;" onclick="saveTeamPeriod()">保存</button>
+<button onclick="document.getElementById('team-period-modal').style.display='none'" style="width:100%; background:none; margin-top:10px;">閉じる</button>
+</div>
+</div>
+
 <!-- チーム員登録・管理モーダル -->
 <div class="modal" id="team-member-modal">
   <div class="modal-content">
@@ -187,16 +213,27 @@
     <div class="input-row" style="margin-bottom:8px;">
       <input id="tmName" placeholder="メンバー名">
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">単月キープ基準（件 / 万）</div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">単月k基準（その月だけで判定・件 / 万）</div>
     <div class="input-row" style="margin-bottom:8px;">
       <input type="number" id="tmSingleCas" placeholder="件" step="0.1">
       <input type="number" id="tmSingleAmt" placeholder="万" step="any">
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">キープ基準（件 / 万）</div>
-    <div class="input-row" style="margin-bottom:10px;">
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">k基準（四半期累計で判定・件 / 万）</div>
+    <div class="input-row" style="margin-bottom:8px;">
       <input type="number" id="tmKeepCas" placeholder="件" step="0.1">
       <input type="number" id="tmKeepAmt" placeholder="万" step="any">
     </div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">単月u基準（その月だけで判定・件 / 万）</div>
+    <div class="input-row" style="margin-bottom:8px;">
+      <input type="number" id="tmSingleUpCas" placeholder="件" step="0.1">
+      <input type="number" id="tmSingleUpAmt" placeholder="万" step="any">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">u基準（四半期累計で判定・件 / 万）</div>
+    <div class="input-row" style="margin-bottom:10px;">
+      <input type="number" id="tmUpCas" placeholder="件" step="0.1">
+      <input type="number" id="tmUpAmt" placeholder="万" step="any">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:10px;">※0のままなら、その基準は判定しません。件数と金額の両方を満たすと達成です。</div>
     <button class="primary" style="width:100%; padding:12px;" onclick="saveTeamMember()">メンバーを保存</button>
     <hr style="border:none; border-top:1px solid #eee; margin:15px 0;">
     <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">登録済みメンバー</div>
@@ -225,7 +262,7 @@ function saveFredKey(){
   updateFinanceData();
 }
 function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings"];
+const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings","team_ui_state"];
 let editingSalesId = null;
 let currentYear = new Date().getFullYear().toString();
 let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
@@ -233,7 +270,21 @@ let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
 // チーム用状態管理
 let editingTeamId = null;
 let selectedTeamCat = "DL";
-let currentTeamMonth = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; })(); // "YYYY-MM"（端末のローカル日付）
+let goalTargetMonth = null;
+let periodTargetMonth = null;
+let teamScrollPending = true;
+function teamTodayYm(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
+function fyOfYm(ym){ const p = String(ym).split('-').map(Number); return p[1] >= 4 ? p[0] : p[0] - 1; }
+function fyMonths(fy){ const ms = []; for(let i = 0; i < 12; i++){ const m = 4 + i; ms.push(m <= 12 ? `${fy}-${String(m).padStart(2,'0')}` : `${fy+1}-${String(m-12).padStart(2,'0')}`); } return ms; }
+function quarterOfYm(ym){ const m = Number(String(ym).split('-')[1]); return Math.floor(((m + 8) % 12) / 3); }
+const TEAM_QUARTERS = ["第1四半期（4～6月）","第2四半期（7～9月）","第3四半期（10～12月）","第4四半期（1～3月）"];
+function loadTeamUiState(){ try { return JSON.parse(localStorage.getItem("team_ui_state") || "null"); } catch(e){ return null; } }
+function saveTeamUiState(){ try { localStorage.setItem("team_ui_state", JSON.stringify(teamUi)); } catch(e){} }
+let teamUi = loadTeamUiState();
+if(!teamUi || typeof teamUi.fy !== "number" || !teamUi.openMonth){ const tym = teamTodayYm(); teamUi = { fy: fyOfYm(tym), openQ: [quarterOfYm(tym)], openMonth: tym }; }
+if(!Array.isArray(teamUi.openQ)) teamUi.openQ = [quarterOfYm(teamUi.openMonth)];
+let currentTeamMonth = teamUi.openMonth; // 目標・実績追加の既定月（互換用）
+function syncCurrentTeamMonth(){ currentTeamMonth = teamUi.openMonth || teamTodayYm(); }
 
 // --- 🌟 予定表 ---
 let schedCursor = new Date(); schedCursor.setDate(1);
@@ -502,349 +553,444 @@ function render(){
 
 // --- 🌟 チームタブ専用ロジック ---
 function getTeamMembers() {
-  let raw = JSON.parse(localStorage.getItem("team_members_v2") || "null");
-  if (!raw) {
-    // 旧データ互換
-    let old = JSON.parse(localStorage.getItem("team_members") || "[]");
-    raw = old.map(m => typeof m === "string" ? { name: m, singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0 } : m);
-    localStorage.setItem("team_members_v2", JSON.stringify(raw));
-  }
-  return raw;
+let raw = JSON.parse(localStorage.getItem("team_members_v2") || "null");
+if (!raw) {
+let old = JSON.parse(localStorage.getItem("team_members") || "[]");
+raw = old.map(m => typeof m === "string"? { name: m}: m);
+}
+raw = raw.map(m => Object.assign({ singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0, singleUpCas: 0, singleUpAmt: 0, upCas: 0, upAmt: 0}, m));
+localStorage.setItem("team_members_v2", JSON.stringify(raw));
+return raw;
 }
 function getTeamMonthSettings(ym) {
-  let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
-  if (!all[ym]) {
-    const [y, m] = ym.split('-').map(Number);
-    const lastDay = new Date(y, m, 0).getDate();
-    all[ym] = {
-      startDate: `${ym}-01`,
-      endDate: `${ym}-${String(lastDay).padStart(2,'0')}`,
-      goalDLAmt: 0,
-      goalTotAmt: 0
-    };
-  }
-  return all[ym];
+let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
+if (!all[ym]) {
+const [y, m] = ym.split('-').map(Number);
+const lastDay = new Date(y, m, 0).getDate();
+all[ym] = { startDate: `${ym}-01`, endDate: `${ym}-${String(lastDay).padStart(2,'0')}`, goalDLAmt: 0, goalTotAmt: 0};
 }
-function updateTeamMonthSetting(key, val) {
-  let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
-  let cur = getTeamMonthSettings(currentTeamMonth);
-  cur[key] = (key.includes('Date')) ? val : (parseFloat(val) || 0);
-  all[currentTeamMonth] = cur;
-  localStorage.setItem("team_month_settings", JSON.stringify(all));
-  renderTeam();
+return all[ym];
 }
-function changeTeamMonth(delta) {
-  let [y, m] = currentTeamMonth.split('-').map(Number);
-  m += delta;
-  if (m < 1) { m = 12; y--; }
-  if (m > 12) { m = 1; y++; }
-  currentTeamMonth = `${y}-${String(m).padStart(2,'0')}`;
-  renderTeam();
+function saveTeamMonthSettings(ym, cur) {
+let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
+all[ym] = cur;
+localStorage.setItem("team_month_settings", JSON.stringify(all));
+}
+function teamMonthLabel(ym) { return `${parseInt(ym.split('-')[1])}月分`;}
+function teamPeriodText(ym) { const s = getTeamMonthSettings(ym); return `${formatMD(s.startDate)}～${formatMD(s.endDate)}`;}
+function assignTeamMonthByDate(date) {
+if (!date) return teamTodayYm();
+const calYm = date.slice(0, 7);
+const fy = fyOfYm(calYm);
+const cands = [...fyMonths(fy - 1),...fyMonths(fy),...fyMonths(fy + 1)];
+const hits = cands.filter(ym => { const s = getTeamMonthSettings(ym); return s.startDate && s.endDate && date >= s.startDate && date <= s.endDate;});
+if (hits.length === 0) return calYm;
+// 期間が重なったら、開始日が最も新しい月分を優先する（9/16開始の10月分など）
+hits.sort((a, b) => getTeamMonthSettings(b).startDate.localeCompare(getTeamMonthSettings(a).startDate));
+return hits[0];
+}
+function recordTeamMonth(r) { return (r.ymManual && r.ym)? r.ym: assignTeamMonthByDate(r.date);}
+function fmtTeamNum(x) { const n = Math.round((Number(x) || 0) * 10) / 10; return Number.isInteger(n)? String(n): String(n);}
+function teamMemberStats(records) {
+const by = {};
+records.forEach(r => {
+const a = Number(r.amount) || 0, c = Number(r.cases) || 0, cat = r.cat || "DL";
+if (!by[r.member]) by[r.member] = { totCas: 0, totAmt: 0, dlCas: 0, dlAmt: 0, dlSoloCount: 0, dlSharedCount: 0};
+const st = by[r.member];
+st.totCas += c; st.totAmt += a;
+if (cat === "DL") { st.dlCas += c; st.dlAmt += a; if (r.shared) st.dlSharedCount += 1; else if (c >= 0.5) st.dlSoloCount += 1;}
+});
+return by;
+}
+const TEAM_EMPTY_ST = { totCas: 0, totAmt: 0, dlCas: 0, dlAmt: 0, dlSoloCount: 0, dlSharedCount: 0};
+function teamMeets(st, cas, amt) { if (!(cas > 0 || amt > 0)) return false; return st.totCas >= cas && st.totAmt >= amt;}
+function teamRemainText(st, cas, amt, label) {
+if (!(cas > 0 || amt > 0)) return `${label}未設定`;
+if (teamMeets(st, cas, amt)) return `${label}達成`;
+const amtRem = Math.max(0, Math.ceil(amt - st.totAmt));
+const casRem = Math.max(0, Math.round((cas - st.totCas) * 10) / 10);
+if (amtRem > 0 && casRem > 0) return `${label}-${amtRem}万/あと${fmtTeamNum(casRem)}件`;
+if (amtRem > 0) return `${label}-${amtRem}`;
+return `${label}あと${fmtTeamNum(casRem)}件`;
+}
+function changeTeamFY(delta) {
+const oldMonths = fyMonths(teamUi.fy);
+const idx = oldMonths.indexOf(teamUi.openMonth);
+teamUi.fy += delta;
+teamUi.openMonth = fyMonths(teamUi.fy)[idx >= 0? idx: 0];
+teamUi.openQ = [quarterOfYm(teamUi.openMonth)];
+syncCurrentTeamMonth(); saveTeamUiState();
+teamScrollPending = true;
+renderTeam();
+}
+function toggleTeamQuarter(q) {
+const i = teamUi.openQ.indexOf(q);
+if (i >= 0) teamUi.openQ.splice(i, 1); else teamUi.openQ.push(q);
+saveTeamUiState(); renderTeam();
+}
+function toggleTeamMonth(ym) {
+if (teamUi.openMonth === ym) teamUi.openMonth = null;
+else { teamUi.openMonth = ym; const q = quarterOfYm(ym); if (!teamUi.openQ.includes(q)) teamUi.openQ.push(q);}
+syncCurrentTeamMonth(); saveTeamUiState(); renderTeam();
+}
+
+// 期間モーダル
+function openPeriodModal(ym) {
+periodTargetMonth = ym;
+const s = getTeamMonthSettings(ym);
+document.getElementById("periodMonthLabel").innerText = `${ym.replace('-', '年')}月分`;
+document.getElementById("tpStart").value = s.startDate || "";
+document.getElementById("tpEnd").value = s.endDate || "";
+document.getElementById("team-period-modal").style.display = "block";
+}
+function saveTeamPeriod() {
+const start = document.getElementById("tpStart").value;
+const end = document.getElementById("tpEnd").value;
+if (!start ||!end) { alert("開始日と終了日を入力してください"); return;}
+if (start > end) { alert("開始日が終了日より後になっています"); return;}
+const cur = getTeamMonthSettings(periodTargetMonth);
+cur.startDate = start; cur.endDate = end;
+saveTeamMonthSettings(periodTargetMonth, cur);
+document.getElementById("team-period-modal").style.display = "none";
+renderTeam();
 }
 
 // 目標モーダル
 function openGoalModal() {
-  const s = getTeamMonthSettings(currentTeamMonth);
-  document.getElementById("goalMonthLabel").innerText = currentTeamMonth.replace('-', '年') + '月';
-  document.getElementById("tgDLAmt").value = s.goalDLAmt || "";
-  document.getElementById("tgTotAmt").value = s.goalTotAmt || "";
-  document.getElementById("team-goal-modal").style.display = "block";
+goalTargetMonth = teamUi.openMonth || teamTodayYm();
+const s = getTeamMonthSettings(goalTargetMonth);
+document.getElementById("goalMonthLabel").innerText = `${goalTargetMonth.replace('-', '年')}月分`;
+document.getElementById("tgDLAmt").value = s.goalDLAmt || "";
+document.getElementById("tgTotAmt").value = s.goalTotAmt || "";
+document.getElementById("team-goal-modal").style.display = "block";
 }
 function saveTeamGoals() {
-  let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
-  let cur = getTeamMonthSettings(currentTeamMonth);
-  cur.goalDLAmt = parseFloat(document.getElementById("tgDLAmt").value) || 0;
-  cur.goalTotAmt = parseFloat(document.getElementById("tgTotAmt").value) || 0;
-  all[currentTeamMonth] = cur;
-  localStorage.setItem("team_month_settings", JSON.stringify(all));
-  document.getElementById("team-goal-modal").style.display = "none";
-  renderTeam();
+const cur = getTeamMonthSettings(goalTargetMonth);
+cur.goalDLAmt = parseFloat(document.getElementById("tgDLAmt").value) || 0;
+cur.goalTotAmt = parseFloat(document.getElementById("tgTotAmt").value) || 0;
+saveTeamMonthSettings(goalTargetMonth, cur);
+document.getElementById("team-goal-modal").style.display = "none";
+renderTeam();
 }
 
 // チーム員モーダル
+const TM_FIELDS = [["tmSingleCas","singleCas"],["tmSingleAmt","singleAmt"],["tmKeepCas","keepCas"],["tmKeepAmt","keepAmt"],["tmSingleUpCas","singleUpCas"],["tmSingleUpAmt","singleUpAmt"],["tmUpCas","upCas"],["tmUpAmt","upAmt"]];
+function clearMemberForm() { document.getElementById("tmName").value = ""; TM_FIELDS.forEach(([id]) => document.getElementById(id).value = "");}
 function openMemberModal() {
-  renderMemberModalList();
-  document.getElementById("tmName").value = "";
-  document.getElementById("tmSingleCas").value = "";
-  document.getElementById("tmSingleAmt").value = "";
-  document.getElementById("tmKeepCas").value = "";
-  document.getElementById("tmKeepAmt").value = "";
-  document.getElementById("team-member-modal").style.display = "block";
+renderMemberModalList();
+clearMemberForm();
+document.getElementById("team-member-modal").style.display = "block";
 }
 function renderMemberModalList() {
-  const members = getTeamMembers();
-  const area = document.getElementById("tmListArea");
-  area.innerHTML = members.map((m, idx) => `
-    <div class="member-row">
-      <div>
-        <b>${escapeHtml(m.name)}</b><br>
-        <span style="font-size:10px; color:#666;">単月: ${m.singleCas||0}件/${m.singleAmt||0}万 | キープ: ${m.keepCas||0}件/${m.keepAmt||0}万</span>
-      </div>
-      <div style="display:flex; gap:4px;">
-        <button class="btn-sm" onclick="loadMemberToForm(${idx})">編</button>
-        <button class="btn-sm danger" onclick="deleteTeamMemberByIndex(${idx})">削</button>
-      </div>
-    </div>
-  `).join('') || '<div style="font-size:12px; color:#888;">まだメンバーがいません</div>';
+const members = getTeamMembers();
+const area = document.getElementById("tmListArea");
+area.innerHTML = members.map((m, idx) => `
+<div class="member-row">
+<div>
+<b>${escapeHtml(m.name)}</b><br>
+<span style="font-size:10px; color:#666;">単月k: ${m.singleCas||0}件/${m.singleAmt||0}万 | k: ${m.keepCas||0}件/${m.keepAmt||0}万<br>単月u: ${m.singleUpCas||0}件/${m.singleUpAmt||0}万 | u: ${m.upCas||0}件/${m.upAmt||0}万</span>
+</div>
+<div style="display:flex; gap:4px;">
+<button class="btn-sm" onclick="loadMemberToForm(${idx})">編</button>
+<button class="btn-sm danger" onclick="deleteTeamMemberByIndex(${idx})">削</button>
+</div>
+</div>
+`).join('') || '<div style="font-size:12px; color:#888;">まだメンバーがいません</div>';
 }
 function loadMemberToForm(idx) {
-  const m = getTeamMembers()[idx];
-  if(!m) return;
-  document.getElementById("tmName").value = m.name;
-  document.getElementById("tmSingleCas").value = m.singleCas || "";
-  document.getElementById("tmSingleAmt").value = m.singleAmt || "";
-  document.getElementById("tmKeepCas").value = m.keepCas || "";
-  document.getElementById("tmKeepAmt").value = m.keepAmt || "";
+const m = getTeamMembers()[idx];
+if (!m) return;
+document.getElementById("tmName").value = m.name;
+TM_FIELDS.forEach(([id, key]) => document.getElementById(id).value = m[key] || "");
 }
 function saveTeamMember() {
-  const name = document.getElementById("tmName").value.trim();
-  if(!name) { alert("名前を入力してください"); return; }
-  const data = {
-    name,
-    singleCas: parseFloat(document.getElementById("tmSingleCas").value) || 0,
-    singleAmt: parseFloat(document.getElementById("tmSingleAmt").value) || 0,
-    keepCas: parseFloat(document.getElementById("tmKeepCas").value) || 0,
-    keepAmt: parseFloat(document.getElementById("tmKeepAmt").value) || 0
-  };
-  let members = getTeamMembers();
-  const idx = members.findIndex(m => m.name === name);
-  if (idx !== -1) members[idx] = data;
-  else members.push(data);
-  localStorage.setItem("team_members_v2", JSON.stringify(members));
-  document.getElementById("tmName").value = "";
-  document.getElementById("tmSingleCas").value = "";
-  document.getElementById("tmSingleAmt").value = "";
-  document.getElementById("tmKeepCas").value = "";
-  document.getElementById("tmKeepAmt").value = "";
-  renderMemberModalList();
-  renderTeam();
+const name = document.getElementById("tmName").value.trim();
+if (!name) { alert("名前を入力してください"); return;}
+const data = { name};
+TM_FIELDS.forEach(([id, key]) => data[key] = parseFloat(document.getElementById(id).value) || 0);
+let members = getTeamMembers();
+const idx = members.findIndex(m => m.name === name);
+if (idx!== -1) members[idx] = data; else members.push(data);
+localStorage.setItem("team_members_v2", JSON.stringify(members));
+clearMemberForm();
+renderMemberModalList();
+renderTeam();
 }
 function deleteTeamMemberByIndex(idx) {
-  const m = getTeamMembers()[idx];
-  if(m) deleteTeamMember(m.name);
+const m = getTeamMembers()[idx];
+if (m) deleteTeamMember(m.name);
 }
 function deleteTeamMember(name) {
-  if(!confirm(`「${name}」を削除しますか？（過去の実績データは残ります）`)) return;
-  let members = getTeamMembers().filter(m => m.name !== name);
-  localStorage.setItem("team_members_v2", JSON.stringify(members));
-  renderMemberModalList();
-  renderTeam();
+if (!confirm(`「${name}」を削除しますか？（過去の実績データは残ります）`)) return;
+let members = getTeamMembers().filter(m => m.name!== name);
+localStorage.setItem("team_members_v2", JSON.stringify(members));
+renderMemberModalList();
+renderTeam();
 }
 
 // 実績入力・編集モーダル
 function selectTeamCat(cat) {
-  selectedTeamCat = cat || "DL";
-  ['DL','提携','DFL'].forEach(c => {
-    const btn = document.getElementById("btn-cat-" + c);
-    if(btn) btn.classList.toggle("active", c === selectedTeamCat);
-  });
+selectedTeamCat = cat || "DL";
+['DL','提携','DFL'].forEach(c => {
+const btn = document.getElementById("btn-cat-" + c);
+if (btn) btn.classList.toggle("active", c === selectedTeamCat);
+});
 }
 function updateTeamPreview() {
-  const rawC = parseFloat(document.getElementById("tCas").value) || 0;
-  const rawA = parseFloat(document.getElementById("tAmt").value) || 0;
-  const shared = document.getElementById("tShared").checked;
-  const p = document.getElementById("tPreview");
-  if(shared) {
-    const c = Math.ceil((rawC / 2) * 10) / 10;
-    const a = rawA / 2;
-    p.innerText = `共同反映後：${c}件 / ${a}万`;
-  } else {
-    p.innerText = "";
-  }
+const rawC = parseFloat(document.getElementById("tCas").value) || 0;
+const rawA = parseFloat(document.getElementById("tAmt").value) || 0;
+const shared = document.getElementById("tShared").checked;
+const p = document.getElementById("tPreview");
+if (shared) {
+const c = Math.ceil((rawC / 2) * 10) / 10;
+const a = rawA / 2;
+p.innerText = `共同反映後：${c}件 / ${a}万`;
+} else {
+p.innerText = "";
 }
-function openTeamModal(id = null) {
-  const members = getTeamMembers();
-  const sel = document.getElementById("tMember");
-  if(members.length === 0) {
-    alert("右上の「メンバー」ボタンからチーム員を登録してください！");
-    return;
-  }
-  sel.innerHTML = members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('');
-  editingTeamId = id;
+}
+function buildTeamMonthOptions(extraYm) {
+const sel = document.getElementById("tMonth");
+const months = fyMonths(teamUi.fy);
+if (extraYm &&!months.includes(extraYm)) months.push(extraYm);
+months.sort();
+sel.innerHTML = `<option value="auto">自動（日付で振り分け）</option>` + months.map(ym =>
+`<option value="${ym}">${teamMonthLabel(ym)}（${teamPeriodText(ym)}）</option>`).join('');
+}
+function updateTeamMonthPreview() {
+const sel = document.getElementById("tMonth");
+const p = document.getElementById("tMonthPreview");
+if (!sel ||!p) return;
+const date = document.getElementById("tDate").value;
+if (sel.value === "auto") {
+p.innerText = date? `→ ${teamMonthLabel(assignTeamMonthByDate(date))}に入ります`: "";
+} else {
+p.innerText = `→ ${teamMonthLabel(sel.value)}に入ります（手動）`;
+}
+}
+function openTeamModal(id = null, presetYm = null) {
+const members = getTeamMembers();
+const sel = document.getElementById("tMember");
+if (members.length === 0) {
+alert("右上の「メンバー」ボタンからチーム員を登録してください！");
+return;
+}
+sel.innerHTML = members.map(m => `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`).join('');
+editingTeamId = id;
 
-  if(id !== null) {
-    const records = JSON.parse(localStorage.getItem("team_records") || "[]");
-    const rec = records.find(r => r.id === id);
-    if(!rec) return;
-    document.getElementById("teamModalTitle").innerText = "実績を編集";
-    if(!members.some(m => m.name === rec.member)) {
-      sel.innerHTML += `<option value="${escapeHtml(rec.member)}">${escapeHtml(rec.member)}</option>`;
-    }
-    sel.value = rec.member;
-    selectTeamCat(rec.cat || "DL");
-    document.getElementById("tCas").value = rec.rawCases !== undefined ? rec.rawCases : rec.cases;
-    document.getElementById("tAmt").value = rec.rawAmount !== undefined ? rec.rawAmount : rec.amount;
-    document.getElementById("tShared").checked = !!rec.shared;
-    document.getElementById("tDate").value = rec.date || "";
-  } else {
-    document.getElementById("teamModalTitle").innerText = "チーム実績を追加";
-    selectTeamCat("DL");
-    document.getElementById("tCas").value = "1";
-    document.getElementById("tAmt").value = "";
-    document.getElementById("tShared").checked = false;
-    const s = getTeamMonthSettings(currentTeamMonth);
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById("tDate").value = (today >= s.startDate && today <= s.endDate) ? today : s.startDate;
-  }
-  updateTeamPreview();
-  document.getElementById("team-modal").style.display = "block";
+if (id!== null) {
+const records = JSON.parse(localStorage.getItem("team_records") || "[]");
+const rec = records.find(r => r.id === id);
+if (!rec) return;
+document.getElementById("teamModalTitle").innerText = "実績を編集";
+if (!members.some(m => m.name === rec.member)) {
+sel.innerHTML += `<option value="${escapeHtml(rec.member)}">${escapeHtml(rec.member)}</option>`;
+}
+sel.value = rec.member;
+selectTeamCat(rec.cat || "DL");
+document.getElementById("tCas").value = rec.rawCases!== undefined? rec.rawCases: rec.cases;
+document.getElementById("tAmt").value = rec.rawAmount!== undefined? rec.rawAmount: rec.amount;
+document.getElementById("tShared").checked =!!rec.shared;
+document.getElementById("tDate").value = rec.date || "";
+buildTeamMonthOptions(rec.ymManual? rec.ym: null);
+document.getElementById("tMonth").value = rec.ymManual? rec.ym: "auto";
+} else {
+document.getElementById("teamModalTitle").innerText = "チーム実績を追加";
+selectTeamCat("DL");
+document.getElementById("tCas").value = "1";
+document.getElementById("tAmt").value = "";
+document.getElementById("tShared").checked = false;
+const targetYm = presetYm || teamUi.openMonth || teamTodayYm();
+const s = getTeamMonthSettings(targetYm);
+const today = localDateStr();
+document.getElementById("tDate").value = (today >= s.startDate && today <= s.endDate)? today: s.startDate;
+buildTeamMonthOptions(presetYm);
+document.getElementById("tMonth").value = presetYm? presetYm: "auto";
+}
+updateTeamPreview();
+updateTeamMonthPreview();
+document.getElementById("team-modal").style.display = "block";
 }
 function closeTeamModal() {
-  editingTeamId = null;
-  document.getElementById("team-modal").style.display = "none";
+editingTeamId = null;
+document.getElementById("team-modal").style.display = "none";
 }
 function saveTeamRecord() {
-  const member = document.getElementById("tMember").value;
-  const cat = selectedTeamCat || "DL";
-  const rawCases = parseFloat(document.getElementById("tCas").value) || 0;
-  const rawAmount = parseFloat(document.getElementById("tAmt").value) || 0;
-  const shared = document.getElementById("tShared").checked;
-  const date = document.getElementById("tDate").value;
-  if(!member || !date) { alert("メンバーと日付を入力してください"); return; }
-  if(!(rawAmount > 0)) { alert("金額を入力してください"); return; }
+const member = document.getElementById("tMember").value;
+const cat = selectedTeamCat || "DL";
+const rawCases = parseFloat(document.getElementById("tCas").value) || 0;
+const rawAmount = parseFloat(document.getElementById("tAmt").value) || 0;
+const shared = document.getElementById("tShared").checked;
+const date = document.getElementById("tDate").value;
+const monthSel = document.getElementById("tMonth").value;
+if (!member ||!date) { alert("メンバーと日付を入力してください"); return;}
+if (!(rawAmount > 0)) { alert("金額を入力してください"); return;}
 
-  const cases = shared ? Math.ceil((rawCases / 2) * 10) / 10 : rawCases;
-  const amount = shared ? (rawAmount / 2) : rawAmount;
+const cases = shared? Math.ceil((rawCases / 2) * 10) / 10: rawCases;
+const amount = shared? (rawAmount / 2): rawAmount;
+const ymManual = monthSel!== "auto";
+const ym = ymManual? monthSel: assignTeamMonthByDate(date);
 
-  let records = JSON.parse(localStorage.getItem("team_records") || "[]");
-  const entry = {
-    id: editingTeamId !== null ? editingTeamId : Date.now(),
-    member, cat, cases, amount, rawCases, rawAmount, shared, date
-  };
+let records = JSON.parse(localStorage.getItem("team_records") || "[]");
+const entry = {
+id: editingTeamId!== null? editingTeamId: Date.now(),
+member, cat, cases, amount, rawCases, rawAmount, shared, date, ym, ymManual
+};
 
-  if(editingTeamId !== null) {
-    const idx = records.findIndex(r => r.id === editingTeamId);
-    if(idx !== -1) records[idx] = entry;
-  } else {
-    records.push(entry);
-  }
-  localStorage.setItem("team_records", JSON.stringify(records));
-  closeTeamModal();
-  renderTeam();
+if (editingTeamId!== null) {
+const idx = records.findIndex(r => r.id === editingTeamId);
+if (idx!== -1) records[idx] = entry;
+} else {
+records.push(entry);
+}
+localStorage.setItem("team_records", JSON.stringify(records));
+// 保存先の月を開いて見せる
+teamUi.fy = fyOfYm(ym);
+teamUi.openMonth = ym;
+const q = quarterOfYm(ym);
+if (!teamUi.openQ.includes(q)) teamUi.openQ.push(q);
+syncCurrentTeamMonth(); saveTeamUiState();
+closeTeamModal();
+renderTeam();
 }
 function deleteTeamRecord(id) {
-  if(!confirm("この実績を削除しますか？")) return;
-  let records = JSON.parse(localStorage.getItem("team_records") || "[]").filter(r => r.id !== id);
-  localStorage.setItem("team_records", JSON.stringify(records));
-  renderTeam();
+if (!confirm("この実績を削除しますか？")) return;
+let records = JSON.parse(localStorage.getItem("team_records") || "[]").filter(r => r.id!== id);
+localStorage.setItem("team_records", JSON.stringify(records));
+renderTeam();
+}
+function renderTeamMonthDetail(ym, monthRecs, cumRecs, members) {
+const s = getTeamMonthSettings(ym);
+const mStats = teamMemberStats(monthRecs);
+const cStats = teamMemberStats(cumRecs);
+let dlAmt = 0, totAmt = 0;
+monthRecs.forEach(r => { const a = Number(r.amount) || 0; totAmt += a; if ((r.cat || "DL") === "DL") dlAmt += a;});
+
+let kyosekiCnt = 0, two500Cnt = 0, singleKCnt = 0, kCnt = 0, singleUCnt = 0, uCnt = 0;
+members.forEach(m => {
+const ms = mStats[m.name] || TEAM_EMPTY_ST;
+const cs = cStats[m.name] || TEAM_EMPTY_ST;
+if (ms.dlSoloCount >= 1 || ms.dlSharedCount >= 2) kyosekiCnt++;
+if (ms.totCas >= 2 && ms.totAmt >= 500) two500Cnt++;
+if (teamMeets(ms, m.singleCas, m.singleAmt)) singleKCnt++;
+if (teamMeets(cs, m.keepCas, m.keepAmt)) kCnt++;
+if (teamMeets(ms, m.singleUpCas, m.singleUpAmt)) singleUCnt++;
+if (teamMeets(cs, m.upCas, m.upAmt)) uCnt++;
+});
+
+const remDlAmt = Math.max(0, Math.ceil(s.goalDLAmt - dlAmt));
+const remTotAmt = Math.max(0, Math.ceil(s.goalTotAmt - totAmt));
+
+const sorted = [...monthRecs].sort((a, b) => b.date.localeCompare(a.date));
+const listHtml = sorted.map(r => `
+<div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dotted #ccc; font-size:12px;">
+<div>
+<span style="color:#888;">${formatMD(r.date)}</span> <b>${escapeHtml(r.member)}</b>
+<span style="background:#e3f0ff; color:#007aff; padding:1px 5px; border-radius:4px; font-size:10px; margin:0 2px;">${r.cat || 'DL'}</span>
+${r.shared? '<span style="background:#fff0d4; color:#d97706; padding:1px 4px; border-radius:4px; font-size:10px; margin-right:2px;">共</span>': ''}
+${r.ymManual? '<span style="background:#e8f5e9; color:#2e7d32; padding:1px 4px; border-radius:4px; font-size:10px; margin-right:2px;">手動</span>': ''}
+${fmtTeamNum(r.cases)}件 / ${fmtTeamNum(r.amount)}万
+</div>
+<div style="display:flex; gap:4px;">
+<button class="btn-sm" onclick="openTeamModal(${r.id})">編</button>
+<button class="btn-sm danger" onclick="deleteTeamRecord(${r.id})">削</button>
+</div>
+</div>
+`).join('') || '<div style="font-size:12px; color:#888; padding:10px 0;">この月分の実績はまだありません</div>';
+
+const memberNames = members.map(m => m.name);
+Object.keys(mStats).forEach(n => { if (!memberNames.includes(n)) memberNames.push(n);});
+const personalHtml = memberNames.map(name => {
+const m = members.find(x => x.name === name) || { singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0, singleUpCas: 0, singleUpAmt: 0, upCas: 0, upAmt: 0};
+const ms = mStats[name] || TEAM_EMPTY_ST;
+const cs = cStats[name] || TEAM_EMPTY_ST;
+const kText = teamRemainText(cs, m.keepCas, m.keepAmt, "k");
+const uText = teamRemainText(cs, m.upCas, m.upAmt, "u");
+const singleMarks = [teamMeets(ms, m.singleCas, m.singleAmt)? "単月k": "", teamMeets(ms, m.singleUpCas, m.singleUpAmt)? "単月u": ""].filter(Boolean).join("・");
+return `<div class="personal-row"><span><b>${escapeHtml(name)}</b> ${fmtTeamNum(ms.dlCas)}件 dl${fmtTeamNum(ms.dlAmt)}万</span><span style="color:#555;">（${kText}、${uText}）${singleMarks? ` <span style="color:#007aff;">${singleMarks}達成</span>`: ""}</span></div>`;
+}).join('') || '<div style="font-size:12px; color:#888;">メンバーがいません</div>';
+
+return `
+<div class="team-summary-box">
+<div><b></b> ${fmtTeamNum(dlAmt)}万
+${s.goalDLAmt > 0? ` <span style="color:#007aff;">（目標残：${remDlAmt}万）</span>`: ''}
+</div>
+<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;">
+<b></b> ${fmtTeamNum(totAmt)}万
+${s.goalTotAmt > 0? ` <span style="color:#e67e22;">（目標残：${remTotAmt}万）</span>`: ''}
+</div>
+</div>
+<div class="badge-grid6">
+<div class="badge-item">挙積<b>${kyosekiCnt}名</b></div>
+<div class="badge-item">2件500万<b>${two500Cnt}名</b></div>
+<div class="badge-item">単月k<b>${singleKCnt}名</b></div>
+<div class="badge-item">k<b>${kCnt}名</b></div>
+<div class="badge-item">単月u<b>${singleUCnt}名</b></div>
+<div class="badge-item">u<b>${uCnt}名</b></div>
+</div>
+<div class="team-sec-title">実績 <button class="primary" style="padding:4px 10px; font-size:12px;" onclick="openTeamModal(null, '${ym}')">＋追加</button></div>
+${listHtml}
+<div class="team-sec-title">個人成績（k/uは四半期累計）</div>
+${personalHtml}
+`;
 }
 function renderTeam() {
-  const container = document.getElementById("tab-team");
-  if(!container) return;
+const container = document.getElementById("tab-team");
+if (!container) return;
+syncCurrentTeamMonth();
+const members = getTeamMembers();
+const allRecords = JSON.parse(localStorage.getItem("team_records") || "[]").filter(r => r.date);
+const byMonth = {};
+allRecords.forEach(r => { const ym = recordTeamMonth(r); (byMonth[ym] = byMonth[ym] || []).push(r);});
+const months = fyMonths(teamUi.fy);
 
-  const s = getTeamMonthSettings(currentTeamMonth);
-  const members = getTeamMembers();
-  const allRecords = JSON.parse(localStorage.getItem("team_records") || "[]");
+let quartersHtml = "";
+for (let q = 0; q < 4; q++) {
+const qMonths = months.slice(q * 3, q * 3 + 3);
+let qDl = 0, qTot = 0;
+qMonths.forEach(ym => (byMonth[ym] || []).forEach(r => { const a = Number(r.amount) || 0; qTot += a; if ((r.cat || "DL") === "DL") qDl += a;}));
+const qOpen = teamUi.openQ.includes(q);
+quartersHtml += `<div class="q-head" onclick="toggleTeamQuarter(${q})"><span>${TEAM_QUARTERS[q]} ${qOpen? "▼": "▶"}</span><span class="q-total">DL ${fmtTeamNum(qDl)}万 / 総合 ${fmtTeamNum(qTot)}万</span></div>`;
+if (qOpen) {
+qMonths.forEach(ym => {
+const mOpen = teamUi.openMonth === ym;
+quartersHtml += `
+<div class="m-head" id="team-month-${ym}" onclick="toggleTeamMonth('${ym}')">
+<span>・${teamMonthLabel(ym)} ${mOpen? "▼": "▶"}</span>
+<button class="m-period-btn" onclick="event.stopPropagation(); openPeriodModal('${ym}')">（${teamPeriodText(ym)}）期間</button>
+</div>`;
+if (mOpen) {
+const cumRecs = qMonths.filter(m2 => m2 <= ym).flatMap(m2 => byMonth[m2] || []);
+quartersHtml += renderTeamMonthDetail(ym, byMonth[ym] || [], cumRecs, members);
+}
+});
+}
+}
 
-  const filtered = allRecords.filter(r => {
-    if(!r.date) return false;
-    return (!s.startDate || r.date >= s.startDate) && (!s.endDate || r.date <= s.endDate);
-  }).sort((a,b) => b.date.localeCompare(a.date));
-
-  let dlAmt = 0, totAmt = 0;
-  const byMember = {};
-
-  filtered.forEach(r => {
-    const a = Number(r.amount) || 0;
-    const c = Number(r.cases) || 0;
-    const cat = r.cat || "DL";
-    totAmt += a;
-    if(cat === "DL") dlAmt += a;
-
-    if(!byMember[r.member]) {
-      byMember[r.member] = { totCas: 0, totAmt: 0, dlSoloCount: 0, dlSharedCount: 0, dlCas: 0 };
-    }
-    byMember[r.member].totCas += c;
-    byMember[r.member].totAmt += a;
-    if(cat === "DL") {
-      byMember[r.member].dlCas += c;
-      if(r.shared) byMember[r.member].dlSharedCount += 1;
-      else if(c >= 0.5) byMember[r.member].dlSoloCount += 1;
-    }
-  });
-
-  // 各種人数カウント
-  let kyosekiCnt = 0;
-  let two500Cnt = 0;
-  let singleKeepCnt = 0;
-  let keepCnt = 0;
-
-  members.forEach(m => {
-    const st = byMember[m.name] || { totCas: 0, totAmt: 0, dlSoloCount: 0, dlSharedCount: 0, dlCas: 0 };
-    // 挙積：DL 0.5件以上（単独）か、共同扱いなら2件以上
-    if (st.dlSoloCount >= 1 || st.dlSharedCount >= 2) kyosekiCnt++;
-    // 2件500万
-    if (st.totCas >= 2 && st.totAmt >= 500) two500Cnt++;
-    // 単月キープ（基準が0より大きい場合のみ判定）
-    if ((m.singleCas > 0 || m.singleAmt > 0) && st.totCas >= m.singleCas && st.totAmt >= m.singleAmt) singleKeepCnt++;
-    // キープ（基準が0より大きい場合のみ判定）
-    if ((m.keepCas > 0 || m.keepAmt > 0) && st.totCas >= m.keepCas && st.totAmt >= m.keepAmt) keepCnt++;
-  });
-
-  const remDlAmt = Math.max(0, s.goalDLAmt - dlAmt);
-  const remTotAmt = Math.max(0, s.goalTotAmt - totAmt);
-
-  let listHtml = filtered.map(r => `
-    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dotted #ccc; font-size:12px;">
-      <div>
-        <span style="color:#888;">${r.date.slice(5)}</span> <b>${escapeHtml(r.member)}</b>
-        <span style="background:#e3f0ff; color:#007aff; padding:1px 5px; border-radius:4px; font-size:10px; margin:0 2px;">${r.cat || 'DL'}</span>
-        ${r.shared ? '<span style="background:#fff0d4; color:#d97706; padding:1px 4px; border-radius:4px; font-size:10px; margin-right:2px;">共</span>' : ''}
-        ${r.cases}件 / ${r.amount}万
-      </div>
-      <div style="display:flex; gap:4px;">
-        <button class="btn-sm" onclick="openTeamModal(${r.id})">編</button>
-        <button class="btn-sm danger" onclick="deleteTeamRecord(${r.id})">削</button>
-      </div>
-    </div>
-  `).join('') || '<div style="font-size:12px; color:#888; padding:10px 0;">期間内の実績はまだありません</div>';
-
-  container.innerHTML = `
-    <div class="card header">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-        <div style="display:flex; align-items:center; gap:6px;">
-          <button class="btn-sm" onclick="changeTeamMonth(-1)">◀</button>
-          <span style="font-size:13px;">${currentTeamMonth.replace('-', '年')}月</span>
-          <button class="btn-sm" onclick="changeTeamMonth(1)">▶</button>
-        </div>
-        <div style="display:flex; gap:4px;">
-          <button class="btn-sm" onclick="openGoalModal()">目標</button>
-          <button class="btn-sm" onclick="openMemberModal()">メンバー</button>
-        </div>
-      </div>
-
-      <div class="input-row" style="margin-bottom:6px;">
-        <input type="date" value="${s.startDate}" onchange="updateTeamMonthSetting('startDate', this.value)">
-        <span style="font-weight:normal;">〜</span>
-        <input type="date" value="${s.endDate}" onchange="updateTeamMonthSetting('endDate', this.value)">
-      </div>
-
-      <div class="team-summary-box">
-        <div><b>【DL 合計】</b> ${dlAmt}万
-          ${s.goalDLAmt > 0 ? ` <span style="color:#007aff;">（目標残：${remDlAmt}万）</span>` : ''}
-        </div>
-        <div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;">
-          <b>【総合 合計】</b> ${totAmt}万
-          ${s.goalTotAmt > 0 ? ` <span style="color:#e67e22;">（目標残：${remTotAmt}万）</span>` : ''}
-        </div>
-      </div>
-
-      <div class="badge-grid">
-        <div class="badge-item">挙積<b>${kyosekiCnt}名</b></div>
-        <div class="badge-item">2件500万<b>${two500Cnt}名</b></div>
-        <div class="badge-item">単月キープ<b>${singleKeepCnt}名</b></div>
-        <div class="badge-item">キープ<b>${keepCnt}名</b></div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <b style="font-size:13px;">期間内の実績一覧</b>
-        <button class="primary" onclick="openTeamModal()">＋ 実績を追加</button>
-      </div>
-      ${listHtml}
-    </div>
-  `;
+container.innerHTML = `
+<div class="card header">
+<div style="display:flex; justify-content:space-between; align-items:center;">
+<div style="display:flex; align-items:center; gap:6px;">
+<button class="btn-sm" onclick="changeTeamFY(-1)">◀</button>
+<span style="font-size:14px;">${teamUi.fy}年度</span>
+<button class="btn-sm" onclick="changeTeamFY(1)">▶</button>
+</div>
+<div style="display:flex; gap:4px;">
+<button class="btn-sm" onclick="openGoalModal()">目標</button>
+<button class="btn-sm" onclick="openMemberModal()">メンバー</button>
+</div>
+</div>
+<div style="font-size:11px; font-weight:normal; color:#666; margin-top:4px;">目標は開いている月分（${teamUi.openMonth? teamMonthLabel(teamUi.openMonth): "今月分"}）の設定です</div>
+</div>
+<div class="card">
+${quartersHtml}
+</div>
+`;
+if (teamScrollPending && teamUi.openMonth) {
+const el = document.getElementById("team-month-" + teamUi.openMonth);
+if (el) el.scrollIntoView({ block: "start"});
+teamScrollPending = false;
+}
 }
 
 // 共通機能
