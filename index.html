@@ -209,6 +209,11 @@
       <span style="font-weight:normal;">〜</span>
       <select id="sgEnd"></select>
     </div>
+    <div style="font-size:12px; margin-bottom:4px;">一人あたりの対象から除く人</div>
+    <div class="input-row">
+      <label style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12px;"><input type="checkbox" id="sgExcludeK" checked> k達成者を除く</label>
+      <label style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12px;"><input type="checkbox" id="sgExcludeU" checked> u達成者を除く</label>
+    </div>
     <button class="primary" style="width:100%; padding:12px;" onclick="saveSpecialGoal()">特別目標を追加・保存</button>
     <button onclick="document.getElementById('team-goal-modal').style.display='none'" style="width:100%; background:none; margin-top:10px;">閉じる</button>
   </div>
@@ -702,7 +707,7 @@ renderTeam();
 
 // 特別目標
 function getSpecialGoals() {
-try { return JSON.parse(localStorage.getItem("team_special_goals") || "[]"); } catch(e) { return []; }
+try { return JSON.parse(localStorage.getItem("team_special_goals") || "[]").map(g => Object.assign({ excludeK: true, excludeU: true }, g)); } catch(e) { return []; }
 }
 function saveSpecialGoals(list) { localStorage.setItem("team_special_goals", JSON.stringify(list)); }
 function specialGoalMonthOptions() {
@@ -720,6 +725,8 @@ editingSpecialGoalId = null;
 document.getElementById("sgName").value = "";
 document.getElementById("sgMetric").value = "DL";
 document.getElementById("sgTarget").value = "";
+document.getElementById("sgExcludeK").checked = true;
+document.getElementById("sgExcludeU").checked = true;
 const def = goalTargetMonth || teamTodayYm();
 document.getElementById("sgStart").value = def;
 document.getElementById("sgEnd").value = def;
@@ -732,7 +739,7 @@ area.innerHTML = goals.map(g => `
 <div class="member-row">
 <div>
 <b>${escapeHtml(g.name || "特別目標")}</b><br>
-<span style="font-size:10px; color:#666;">${g.metric === "DL" ? "DL" : "総合"} ${fmtTeamNum(g.targetAmt)}万 / ${g.startYm.replace('-', '年')}月分〜${g.endYm.replace('-', '年')}月分</span>
+<span style="font-size:10px; color:#666;">${g.metric === "DL" ? "DL" : "総合"} ${fmtTeamNum(g.targetAmt)}万 / ${g.startYm.replace('-', '年')}月分〜${g.endYm.replace('-', '年')}月分 / 除く: ${g.excludeK !== false ? "k" : ""}${g.excludeK !== false && g.excludeU !== false ? "・" : ""}${g.excludeU !== false ? "u" : ""}${g.excludeK === false && g.excludeU === false ? "なし" : ""}</span>
 </div>
 <div style="display:flex; gap:4px;">
 <button class="btn-sm" onclick="loadSpecialGoal(${g.id})">編</button>
@@ -748,6 +755,8 @@ editingSpecialGoalId = id;
 document.getElementById("sgName").value = g.name || "";
 document.getElementById("sgMetric").value = g.metric || "DL";
 document.getElementById("sgTarget").value = g.targetAmt || "";
+document.getElementById("sgExcludeK").checked = g.excludeK !== false;
+document.getElementById("sgExcludeU").checked = g.excludeU !== false;
 document.getElementById("sgStart").value = g.startYm;
 document.getElementById("sgEnd").value = g.endYm;
 }
@@ -760,7 +769,7 @@ const endYm = document.getElementById("sgEnd").value;
 if (!(targetAmt > 0)) { alert("目標金額を入力してください"); return; }
 if (!startYm || !endYm || startYm > endYm) { alert("期間（何月分から〜何月分まで）を正しく選んでください"); return; }
 let goals = getSpecialGoals();
-const entry = { id: editingSpecialGoalId !== null ? editingSpecialGoalId : Date.now(), name, metric, targetAmt, startYm, endYm };
+const entry = { id: editingSpecialGoalId !== null ? editingSpecialGoalId : Date.now(), name, metric, targetAmt, startYm, endYm, excludeK: document.getElementById("sgExcludeK").checked, excludeU: document.getElementById("sgExcludeU").checked };
 if (editingSpecialGoalId !== null) {
 const idx = goals.findIndex(g => g.id === editingSpecialGoalId);
 if (idx !== -1) goals[idx] = entry; else goals.push(entry);
@@ -780,6 +789,16 @@ if (editingSpecialGoalId === id) clearSpecialGoalForm();
 renderSpecialGoalList();
 renderTeam();
 }
+function toggleSpecialGoalExclude(id, which, checked) {
+const goals = getSpecialGoals();
+const g = goals.find(x => x.id === id);
+if (!g) return;
+if (which === "k") g.excludeK = !!checked; else g.excludeU = !!checked;
+saveSpecialGoals(goals);
+const y = window.scrollY;
+renderTeam();
+window.scrollTo(0, y);
+}
 function renderSpecialGoalsHtml(ym, byMonth, members) {
 const goals = getSpecialGoals().filter(g => g.startYm <= ym && ym <= g.endYm);
 if (goals.length === 0) return "";
@@ -790,13 +809,15 @@ recs.forEach(r => { const a = Number(r.amount) || 0; if (g.metric === "DL") { if
 const target = Number(g.targetAmt) || 0;
 const rem = Math.max(0, Math.ceil(target - cur));
 const stats = teamMemberStats(recs);
-const eligible = members.filter(m => { const st = stats[m.name] || TEAM_EMPTY_ST; return !teamMeets(st, m.keepCas, m.keepAmt) && !teamMeets(st, m.upCas, m.upAmt); });
+const exK = g.excludeK !== false, exU = g.excludeU !== false;
+const eligible = members.filter(m => { const st = stats[m.name] || TEAM_EMPTY_ST; const kAch = teamMeets(st, m.keepCas, m.keepAmt); const uAch = teamMeets(st, m.upCas, m.upAmt); return !(exK && kAch) && !(exU && uAch); });
 const achieved = target > 0 && cur >= target;
 const per = (!achieved && eligible.length > 0) ? Math.ceil(rem / eligible.length) : 0;
 const metricLabel = g.metric === "DL" ? "DL" : "総合";
 const title = g.name ? `【特別目標：${escapeHtml(g.name)}】` : "【特別目標】";
-const tail = achieved ? '<span style="color:#2e7d32; font-weight:bold;">達成！</span>' : `（残り${rem}万） 一人あたり${eligible.length > 0 ? per + "万" : "—"}（k・u達成者を除く${eligible.length}人）`;
-return `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;"><b>${title}</b> ${metricLabel} 現在 ${fmtTeamNum(cur)}万/${fmtTeamNum(target)}万 ${tail}</div>`;
+const exclLabel = (exK && exU) ? `k・u達成者を除く${eligible.length}人` : exK ? `k達成者を除く${eligible.length}人` : exU ? `u達成者を除く${eligible.length}人` : `全員で${eligible.length}人`;
+const tail = achieved ? '<span style="color:#2e7d32; font-weight:bold;">達成！</span>' : `（残り${rem}万） 一人あたり${eligible.length > 0 ? per + "万" : "—"}（${exclLabel}）`;
+return `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;"><b>${title}</b> ${metricLabel} 現在 ${fmtTeamNum(cur)}万/${fmtTeamNum(target)}万 ${tail}<div style="margin-top:2px; font-size:11px;"><label style="margin-right:12px; cursor:pointer;"><input type="checkbox" ${exK ? "checked" : ""} onchange="toggleSpecialGoalExclude(${g.id}, 'k', this.checked)"> kを除く</label><label style="cursor:pointer;"><input type="checkbox" ${exU ? "checked" : ""} onchange="toggleSpecialGoalExclude(${g.id}, 'u', this.checked)"> uを除く</label></div></div>`;
 }).join("");
 }
 
