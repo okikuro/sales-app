@@ -187,6 +187,29 @@
       <input type="number" id="tgTotAmt" placeholder="例: 6000">
     </div>
     <button class="primary" style="width:100%; padding:14px;" onclick="saveTeamGoals()">保存</button>
+    <hr style="border:none; border-top:1px solid #eee; margin:16px 0;">
+    <div style="font-size:13px; font-weight:bold; margin-bottom:4px;">特別目標（期間で設定）</div>
+    <div style="font-size:11px; color:#666; margin-bottom:10px;">設定すると、その期間の月分のDL・総合合計の下に「現在○○/○○○ 一人あたり○○万」が出ます。普段は無しでOKです。</div>
+    <div id="sgListArea"></div>
+    <div style="font-size:12px; margin-bottom:4px;">名前（任意）</div>
+    <div class="input-row">
+      <input id="sgName" placeholder="例: 年末特別">
+    </div>
+    <div style="font-size:12px; margin-bottom:4px;">種類 / 目標金額（万）</div>
+    <div class="input-row">
+      <select id="sgMetric">
+        <option value="DL">DL</option>
+        <option value="TOT">総合</option>
+      </select>
+      <input type="number" id="sgTarget" placeholder="例: 10000">
+    </div>
+    <div style="font-size:12px; margin-bottom:4px;">何月分から / 何月分まで</div>
+    <div class="input-row">
+      <select id="sgStart"></select>
+      <span style="font-weight:normal;">〜</span>
+      <select id="sgEnd"></select>
+    </div>
+    <button class="primary" style="width:100%; padding:12px;" onclick="saveSpecialGoal()">特別目標を追加・保存</button>
     <button onclick="document.getElementById('team-goal-modal').style.display='none'" style="width:100%; background:none; margin-top:10px;">閉じる</button>
   </div>
 </div>
@@ -262,7 +285,7 @@ function saveFredKey(){
   updateFinanceData();
 }
 function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings","team_ui_state"];
+const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings","team_ui_state","team_special_goals"];
 let editingSalesId = null;
 let currentYear = new Date().getFullYear().toString();
 let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
@@ -271,6 +294,7 @@ let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
 let editingTeamId = null;
 let selectedTeamCat = "DL";
 let goalTargetMonth = null;
+let editingSpecialGoalId = null;
 let periodTargetMonth = null;
 let teamScrollPending = true;
 function teamTodayYm(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
@@ -662,6 +686,9 @@ const s = getTeamMonthSettings(goalTargetMonth);
 document.getElementById("goalMonthLabel").innerText = `${goalTargetMonth.replace('-', '年')}月分`;
 document.getElementById("tgDLAmt").value = s.goalDLAmt || "";
 document.getElementById("tgTotAmt").value = s.goalTotAmt || "";
+buildSpecialGoalMonthOptions();
+clearSpecialGoalForm();
+renderSpecialGoalList();
 document.getElementById("team-goal-modal").style.display = "block";
 }
 function saveTeamGoals() {
@@ -671,6 +698,106 @@ cur.goalTotAmt = parseFloat(document.getElementById("tgTotAmt").value) || 0;
 saveTeamMonthSettings(goalTargetMonth, cur);
 document.getElementById("team-goal-modal").style.display = "none";
 renderTeam();
+}
+
+// 特別目標
+function getSpecialGoals() {
+try { return JSON.parse(localStorage.getItem("team_special_goals") || "[]"); } catch(e) { return []; }
+}
+function saveSpecialGoals(list) { localStorage.setItem("team_special_goals", JSON.stringify(list)); }
+function specialGoalMonthOptions() {
+const fy = teamUi.fy;
+const months = [...fyMonths(fy - 1), ...fyMonths(fy), ...fyMonths(fy + 1)];
+return [...new Set(months)].sort();
+}
+function buildSpecialGoalMonthOptions() {
+const opts = specialGoalMonthOptions().map(ym => `<option value="${ym}">${ym.replace('-', '年')}月分</option>`).join('');
+document.getElementById("sgStart").innerHTML = opts;
+document.getElementById("sgEnd").innerHTML = opts;
+}
+function clearSpecialGoalForm() {
+editingSpecialGoalId = null;
+document.getElementById("sgName").value = "";
+document.getElementById("sgMetric").value = "DL";
+document.getElementById("sgTarget").value = "";
+const def = goalTargetMonth || teamTodayYm();
+document.getElementById("sgStart").value = def;
+document.getElementById("sgEnd").value = def;
+}
+function renderSpecialGoalList() {
+const area = document.getElementById("sgListArea");
+if (!area) return;
+const goals = getSpecialGoals();
+area.innerHTML = goals.map(g => `
+<div class="member-row">
+<div>
+<b>${escapeHtml(g.name || "特別目標")}</b><br>
+<span style="font-size:10px; color:#666;">${g.metric === "DL" ? "DL" : "総合"} ${fmtTeamNum(g.targetAmt)}万 / ${g.startYm.replace('-', '年')}月分〜${g.endYm.replace('-', '年')}月分</span>
+</div>
+<div style="display:flex; gap:4px;">
+<button class="btn-sm" onclick="loadSpecialGoal(${g.id})">編</button>
+<button class="btn-sm danger" onclick="deleteSpecialGoal(${g.id})">削</button>
+</div>
+</div>
+`).join('') || '<div style="font-size:12px; color:#888; margin-bottom:8px;">特別目標はまだありません</div>';
+}
+function loadSpecialGoal(id) {
+const g = getSpecialGoals().find(x => x.id === id);
+if (!g) return;
+editingSpecialGoalId = id;
+document.getElementById("sgName").value = g.name || "";
+document.getElementById("sgMetric").value = g.metric || "DL";
+document.getElementById("sgTarget").value = g.targetAmt || "";
+document.getElementById("sgStart").value = g.startYm;
+document.getElementById("sgEnd").value = g.endYm;
+}
+function saveSpecialGoal() {
+const name = document.getElementById("sgName").value.trim();
+const metric = document.getElementById("sgMetric").value;
+const targetAmt = parseFloat(document.getElementById("sgTarget").value) || 0;
+const startYm = document.getElementById("sgStart").value;
+const endYm = document.getElementById("sgEnd").value;
+if (!(targetAmt > 0)) { alert("目標金額を入力してください"); return; }
+if (!startYm || !endYm || startYm > endYm) { alert("期間（何月分から〜何月分まで）を正しく選んでください"); return; }
+let goals = getSpecialGoals();
+const entry = { id: editingSpecialGoalId !== null ? editingSpecialGoalId : Date.now(), name, metric, targetAmt, startYm, endYm };
+if (editingSpecialGoalId !== null) {
+const idx = goals.findIndex(g => g.id === editingSpecialGoalId);
+if (idx !== -1) goals[idx] = entry; else goals.push(entry);
+} else {
+goals.push(entry);
+}
+saveSpecialGoals(goals);
+clearSpecialGoalForm();
+renderSpecialGoalList();
+renderTeam();
+}
+function deleteSpecialGoal(id) {
+const g = getSpecialGoals().find(x => x.id === id);
+if (!confirm(`特別目標「${g ? (g.name || "特別目標") : ""}」を削除しますか？`)) return;
+saveSpecialGoals(getSpecialGoals().filter(x => x.id !== id));
+if (editingSpecialGoalId === id) clearSpecialGoalForm();
+renderSpecialGoalList();
+renderTeam();
+}
+function renderSpecialGoalsHtml(ym, byMonth, members) {
+const goals = getSpecialGoals().filter(g => g.startYm <= ym && ym <= g.endYm);
+if (goals.length === 0) return "";
+return goals.map(g => {
+const recs = Object.keys(byMonth).filter(m => g.startYm <= m && m <= ym).flatMap(m => byMonth[m] || []);
+let cur = 0;
+recs.forEach(r => { const a = Number(r.amount) || 0; if (g.metric === "DL") { if ((r.cat || "DL") === "DL") cur += a; } else cur += a; });
+const target = Number(g.targetAmt) || 0;
+const rem = Math.max(0, Math.ceil(target - cur));
+const stats = teamMemberStats(recs);
+const eligible = members.filter(m => { const st = stats[m.name] || TEAM_EMPTY_ST; return !teamMeets(st, m.keepCas, m.keepAmt) && !teamMeets(st, m.upCas, m.upAmt); });
+const achieved = target > 0 && cur >= target;
+const per = (!achieved && eligible.length > 0) ? Math.ceil(rem / eligible.length) : 0;
+const metricLabel = g.metric === "DL" ? "DL" : "総合";
+const title = g.name ? `【特別目標：${escapeHtml(g.name)}】` : "【特別目標】";
+const tail = achieved ? '<span style="color:#2e7d32; font-weight:bold;">達成！</span>' : `（残り${rem}万） 一人あたり${eligible.length > 0 ? per + "万" : "—"}（k・u達成者を除く${eligible.length}人）`;
+return `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;"><b>${title}</b> ${metricLabel} 現在 ${fmtTeamNum(cur)}万/${fmtTeamNum(target)}万 ${tail}</div>`;
+}).join("");
 }
 
 // チーム員モーダル
@@ -859,7 +986,7 @@ let records = JSON.parse(localStorage.getItem("team_records") || "[]").filter(r 
 localStorage.setItem("team_records", JSON.stringify(records));
 renderTeam();
 }
-function renderTeamMonthDetail(ym, monthRecs, cumRecs, members) {
+function renderTeamMonthDetail(ym, monthRecs, cumRecs, members, byMonth) {
 const s = getTeamMonthSettings(ym);
 const mStats = teamMemberStats(monthRecs);
 const cStats = teamMemberStats(cumRecs);
@@ -912,13 +1039,14 @@ return `<div class="personal-row"><span><b>${escapeHtml(name)}</b> ${fmtTeamNum(
 
 return `
 <div class="team-summary-box">
-<div><b></b> ${fmtTeamNum(dlAmt)}万
+<div><b>【DL 合計】</b> ${fmtTeamNum(dlAmt)}万
 ${s.goalDLAmt > 0? ` <span style="color:#007aff;">（目標残：${remDlAmt}万）</span>`: ''}
 </div>
 <div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;">
-<b></b> ${fmtTeamNum(totAmt)}万
+<b>【総合 合計】</b> ${fmtTeamNum(totAmt)}万
 ${s.goalTotAmt > 0? ` <span style="color:#e67e22;">（目標残：${remTotAmt}万）</span>`: ''}
 </div>
+${renderSpecialGoalsHtml(ym, byMonth || {}, members)}
 </div>
 <div class="badge-grid6">
 <div class="badge-item">挙積<b>${kyosekiCnt}名</b></div>
@@ -961,7 +1089,7 @@ quartersHtml += `
 </div>`;
 if (mOpen) {
 const cumRecs = qMonths.filter(m2 => m2 <= ym).flatMap(m2 => byMonth[m2] || []);
-quartersHtml += renderTeamMonthDetail(ym, byMonth[ym] || [], cumRecs, members);
+quartersHtml += renderTeamMonthDetail(ym, byMonth[ym] || [], cumRecs, members, byMonth);
 }
 });
 }
