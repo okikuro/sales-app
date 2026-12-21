@@ -233,6 +233,36 @@
 </div>
 </div>
 
+<!-- 資格目標 登録・管理モーダル -->
+<div class="modal" id="team-qual-modal">
+  <div class="modal-content">
+    <h3 style="margin-top:0;">資格目標 登録・管理</h3>
+    <div style="font-size:11px; color:#666; margin-bottom:12px;">資格ごとにk・uの基準を登録すると、メンバー設定で資格を選ぶだけで自動適用されます。単月k・単月uは自動で1/3です。</div>
+    <div style="font-size:12px; margin-bottom:4px;">資格名</div>
+    <div class="input-row" style="margin-bottom:8px;">
+      <input id="qName" placeholder="例: 標準">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">k基準（総合万 / その他上限万 / 件数）</div>
+    <div class="input-row" style="margin-bottom:8px;">
+      <input type="number" id="qKTotal" placeholder="総合(万)" step="any">
+      <input type="number" id="qKCap" placeholder="その他上限(万)" step="any">
+      <input type="number" id="qKCas" placeholder="件" step="0.1">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">u基準（総合万 / その他上限万 / 件数）</div>
+    <div class="input-row" style="margin-bottom:10px;">
+      <input type="number" id="qUTotal" placeholder="総合(万)" step="any">
+      <input type="number" id="qUCap" placeholder="その他上限(万)" step="any">
+      <input type="number" id="qUCas" placeholder="件" step="0.1">
+    </div>
+    <div style="font-size:11px; color:#666; margin-bottom:10px;">※総合のうち「その他」（DFL・提携）で埋めていいのは上限までです（例：総合3000万・その他上限600万ならDL2400万以上必要）。</div>
+    <button class="primary" style="width:100%; padding:12px;" onclick="saveQual()">資格目標を保存</button>
+    <hr style="border:none; border-top:1px solid #eee; margin:15px 0;">
+    <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">登録済みの資格</div>
+    <div id="qualListArea"></div>
+    <button onclick="document.getElementById('team-qual-modal').style.display='none'" style="width:100%; background:none; margin-top:12px;">閉じる</button>
+  </div>
+</div>
+
 <!-- チーム員登録・管理モーダル -->
 <div class="modal" id="team-member-modal">
   <div class="modal-content">
@@ -241,27 +271,27 @@
     <div class="input-row" style="margin-bottom:8px;">
       <input id="tmName" placeholder="メンバー名">
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">単月k基準（その月だけで判定・件 / 万）</div>
+    <div style="font-size:12px; margin-bottom:4px;">資格（選ぶと基準が自動で適用されます）</div>
     <div class="input-row" style="margin-bottom:8px;">
-      <input type="number" id="tmSingleCas" placeholder="件" step="0.1">
-      <input type="number" id="tmSingleAmt" placeholder="万" step="any">
+      <select id="tmQual" onchange="onMemberQualChange()"></select>
+      <button type="button" class="btn-sm" onclick="openQualModal()">資格目標</button>
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">k基準（四半期累計で判定・件 / 万）</div>
-    <div class="input-row" style="margin-bottom:8px;">
-      <input type="number" id="tmKeepCas" placeholder="件" step="0.1">
-      <input type="number" id="tmKeepAmt" placeholder="万" step="any">
+    <div id="tmQualPreview" style="font-size:11px; color:#007aff; margin-bottom:10px; line-height:1.6;"></div>
+    <div id="tmManualArea">
+      <div style="font-size:11px; color:#666; margin-bottom:4px;">k基準（総合万 / その他上限万 / 件数）</div>
+      <div class="input-row" style="margin-bottom:8px;">
+        <input type="number" id="tmKeepTotal" placeholder="総合(万)" step="any">
+        <input type="number" id="tmKeepCap" placeholder="その他上限(万)" step="any">
+        <input type="number" id="tmKeepCas" placeholder="件" step="0.1">
+      </div>
+      <div style="font-size:11px; color:#666; margin-bottom:4px;">u基準（総合万 / その他上限万 / 件数）</div>
+      <div class="input-row" style="margin-bottom:10px;">
+        <input type="number" id="tmUpTotal" placeholder="総合(万)" step="any">
+        <input type="number" id="tmUpCap" placeholder="その他上限(万)" step="any">
+        <input type="number" id="tmUpCas" placeholder="件" step="0.1">
+      </div>
+      <div style="font-size:11px; color:#666; margin-bottom:10px;">※総合のうち「その他」（DFL・提携）で埋めていいのは上限までです。単月k・単月uは自動で1/3になります。</div>
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">単月u基準（その月だけで判定・件 / 万）</div>
-    <div class="input-row" style="margin-bottom:8px;">
-      <input type="number" id="tmSingleUpCas" placeholder="件" step="0.1">
-      <input type="number" id="tmSingleUpAmt" placeholder="万" step="any">
-    </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">u基準（四半期累計で判定・件 / 万）</div>
-    <div class="input-row" style="margin-bottom:10px;">
-      <input type="number" id="tmUpCas" placeholder="件" step="0.1">
-      <input type="number" id="tmUpAmt" placeholder="万" step="any">
-    </div>
-    <div style="font-size:11px; color:#666; margin-bottom:10px;">※0のままなら、その基準は判定しません。件数と金額の両方を満たすと達成です。</div>
     <button class="primary" style="width:100%; padding:12px;" onclick="saveTeamMember()">メンバーを保存</button>
     <hr style="border:none; border-top:1px solid #eee; margin:15px 0;">
     <div style="font-size:12px; font-weight:bold; margin-bottom:6px;">登録済みメンバー</div>
@@ -290,7 +320,7 @@ function saveFredKey(){
   updateFinanceData();
 }
 function escapeHtml(s){ return String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings","team_ui_state","team_special_goals"];
+const BACKUP_KEYS = ["sales","partner","prospect","fin_v12","fx_latest","schedule_events","team_members","team_members_v2","team_records","team_month_settings","team_ui_state","team_special_goals","team_qualifications"];
 let editingSalesId = null;
 let currentYear = new Date().getFullYear().toString();
 let keepIndex = 0; let jobIndex = 0; let currentTotalCat = "職選";
@@ -300,6 +330,7 @@ let editingTeamId = null;
 let selectedTeamCat = "DL";
 let goalTargetMonth = null;
 let editingSpecialGoalId = null;
+let editingQualName = null;
 let periodTargetMonth = null;
 let teamScrollPending = true;
 function teamTodayYm(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`; }
@@ -587,9 +618,43 @@ if (!raw) {
 let old = JSON.parse(localStorage.getItem("team_members") || "[]");
 raw = old.map(m => typeof m === "string"? { name: m}: m);
 }
-raw = raw.map(m => Object.assign({ singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0, singleUpCas: 0, singleUpAmt: 0, upCas: 0, upAmt: 0}, m));
+raw = raw.map(m => { const d = Object.assign({ singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0, singleUpCas: 0, singleUpAmt: 0, upCas: 0, upAmt: 0, qual: ""}, m); if (d.keepCap === undefined) d.keepCap = d.keepAmt || 0; if (d.upCap === undefined) d.upCap = d.upAmt || 0; return d; });
 localStorage.setItem("team_members_v2", JSON.stringify(raw));
 return raw;
+}
+function getQualifications() {
+let raw = localStorage.getItem("team_qualifications");
+if (raw === null) {
+const seed = [{ name: "標準", kTotal: 3000, kCap: 600, kCases: 2, uTotal: 4200, uCap: 900, uCases: 4 }];
+localStorage.setItem("team_qualifications", JSON.stringify(seed));
+return seed;
+}
+try { return JSON.parse(raw || "[]"); } catch(e) { return []; }
+}
+function saveQualifications(list) { localStorage.setItem("team_qualifications", JSON.stringify(list)); }
+function memberCriteria(m) {
+if (m && m.qual) {
+const q = getQualifications().find(x => x.name === m.qual);
+if (q) return { k: { total: Number(q.kTotal) || 0, cap: Number(q.kCap) || 0, cases: Number(q.kCases) || 0 }, u: { total: Number(q.uTotal) || 0, cap: Number(q.uCap) || 0, cases: Number(q.uCases) || 0 } };
+}
+return { k: { total: Number(m.keepAmt) || 0, cap: m.keepCap === undefined ? (Number(m.keepAmt) || 0) : (Number(m.keepCap) || 0), cases: Number(m.keepCas) || 0 }, u: { total: Number(m.upAmt) || 0, cap: m.upCap === undefined ? (Number(m.upAmt) || 0) : (Number(m.upCap) || 0), cases: Number(m.upCas) || 0 } };
+}
+function critEffective(st, crit) { const other = Math.max(0, st.totAmt - st.dlAmt); return st.dlAmt + Math.min(other, Math.max(0, crit.cap)); }
+function meetsCrit(st, crit) { if (!(crit.total > 0 || crit.cases > 0)) return false; return (crit.total <= 0 || critEffective(st, crit) >= crit.total) && st.totCas >= crit.cases; }
+function singleCrit(crit) { return { total: crit.total / 3, cap: crit.cap / 3, cases: crit.cases / 3 }; }
+function remainTextCrit(st, crit, label) {
+if (!(crit.total > 0 || crit.cases > 0)) return `${label}未設定`;
+if (meetsCrit(st, crit)) return `${label}達成`;
+const amtRem = crit.total > 0 ? Math.max(0, Math.ceil(crit.total - critEffective(st, crit))) : 0;
+const casRem = Math.max(0, Math.round((crit.cases - st.totCas) * 10) / 10);
+if (amtRem > 0 && casRem > 0) return `${label}-${amtRem}万/あと${fmtTeamNum(casRem)}件`;
+if (amtRem > 0) return `${label}-${amtRem}`;
+return `${label}あと${fmtTeamNum(casRem)}件`;
+}
+function critSummary(crit) {
+if (!(crit.total > 0 || crit.cases > 0)) return "未設定";
+const dlNeed = Math.max(0, crit.total - crit.cap);
+return `総合${fmtTeamNum(crit.total)}万（その他上限${fmtTeamNum(crit.cap)}万・DL${fmtTeamNum(dlNeed)}万以上）${fmtTeamNum(crit.cases)}件`;
 }
 function getTeamMonthSettings(ym) {
 let all = JSON.parse(localStorage.getItem("team_month_settings") || "{}");
@@ -632,16 +697,6 @@ if (cat === "DL") { st.dlCas += c; st.dlAmt += a; if (r.shared) st.dlSharedCount
 return by;
 }
 const TEAM_EMPTY_ST = { totCas: 0, totAmt: 0, dlCas: 0, dlAmt: 0, dlSoloCount: 0, dlSharedCount: 0};
-function teamMeets(st, cas, amt) { if (!(cas > 0 || amt > 0)) return false; return st.totCas >= cas && st.totAmt >= amt;}
-function teamRemainText(st, cas, amt, label) {
-if (!(cas > 0 || amt > 0)) return `${label}未設定`;
-if (teamMeets(st, cas, amt)) return `${label}達成`;
-const amtRem = Math.max(0, Math.ceil(amt - st.totAmt));
-const casRem = Math.max(0, Math.round((cas - st.totCas) * 10) / 10);
-if (amtRem > 0 && casRem > 0) return `${label}-${amtRem}万/あと${fmtTeamNum(casRem)}件`;
-if (amtRem > 0) return `${label}-${amtRem}`;
-return `${label}あと${fmtTeamNum(casRem)}件`;
-}
 function changeTeamFY(delta) {
 const oldMonths = fyMonths(teamUi.fy);
 const idx = oldMonths.indexOf(teamUi.openMonth);
@@ -810,7 +865,7 @@ const target = Number(g.targetAmt) || 0;
 const rem = Math.max(0, Math.ceil(target - cur));
 const stats = teamMemberStats(recs);
 const exK = g.excludeK !== false, exU = g.excludeU !== false;
-const eligible = members.filter(m => { const st = stats[m.name] || TEAM_EMPTY_ST; const kAch = teamMeets(st, m.keepCas, m.keepAmt); const uAch = teamMeets(st, m.upCas, m.upAmt); return !(exK && kAch) && !(exU && uAch); });
+const eligible = members.filter(m => { const st = stats[m.name] || TEAM_EMPTY_ST; const crit = memberCriteria(m); const kAch = meetsCrit(st, crit.k); const uAch = meetsCrit(st, crit.u); return !(exK && kAch) && !(exU && uAch); });
 const achieved = target > 0 && cur >= target;
 const per = (!achieved && eligible.length > 0) ? Math.ceil(rem / eligible.length) : 0;
 const metricLabel = g.metric === "DL" ? "DL" : "総合";
@@ -822,8 +877,41 @@ return `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;
 }
 
 // チーム員モーダル
-const TM_FIELDS = [["tmSingleCas","singleCas"],["tmSingleAmt","singleAmt"],["tmKeepCas","keepCas"],["tmKeepAmt","keepAmt"],["tmSingleUpCas","singleUpCas"],["tmSingleUpAmt","singleUpAmt"],["tmUpCas","upCas"],["tmUpAmt","upAmt"]];
-function clearMemberForm() { document.getElementById("tmName").value = ""; TM_FIELDS.forEach(([id]) => document.getElementById(id).value = "");}
+function buildQualOptions(selected) {
+const sel = document.getElementById("tmQual");
+const quals = getQualifications();
+sel.innerHTML = `<option value="">手動で入力</option>` + quals.map(q => `<option value="${escapeHtml(q.name)}">${escapeHtml(q.name)}</option>`).join('');
+sel.value = selected || "";
+}
+function onMemberQualChange() {
+const qname = document.getElementById("tmQual").value;
+const manual = document.getElementById("tmManualArea");
+const prev = document.getElementById("tmQualPreview");
+if (qname) {
+const q = getQualifications().find(x => x.name === qname);
+manual.style.display = "none";
+if (q) {
+const crit = { k: { total: Number(q.kTotal) || 0, cap: Number(q.kCap) || 0, cases: Number(q.kCases) || 0 }, u: { total: Number(q.uTotal) || 0, cap: Number(q.uCap) || 0, cases: Number(q.uCases) || 0 } };
+prev.innerHTML = `適用される基準：<br>k ${critSummary(crit.k)}<br>u ${critSummary(crit.u)}<br>単月k ${critSummary(singleCrit(crit.k))} / 単月u ${critSummary(singleCrit(crit.u))}`;
+} else {
+prev.innerText = "";
+}
+} else {
+manual.style.display = "block";
+prev.innerText = "";
+}
+}
+function clearMemberForm() {
+document.getElementById("tmName").value = "";
+buildQualOptions("");
+document.getElementById("tmKeepTotal").value = "";
+document.getElementById("tmKeepCap").value = "";
+document.getElementById("tmKeepCas").value = "";
+document.getElementById("tmUpTotal").value = "";
+document.getElementById("tmUpCap").value = "";
+document.getElementById("tmUpCas").value = "";
+onMemberQualChange();
+}
 function openMemberModal() {
 renderMemberModalList();
 clearMemberForm();
@@ -832,35 +920,147 @@ document.getElementById("team-member-modal").style.display = "block";
 function renderMemberModalList() {
 const members = getTeamMembers();
 const area = document.getElementById("tmListArea");
-area.innerHTML = members.map((m, idx) => `
+area.innerHTML = members.map((m, idx) => {
+const crit = memberCriteria(m);
+return `
 <div class="member-row">
 <div>
-<b>${escapeHtml(m.name)}</b><br>
-<span style="font-size:10px; color:#666;">単月k: ${m.singleCas||0}件/${m.singleAmt||0}万 | k: ${m.keepCas||0}件/${m.keepAmt||0}万<br>単月u: ${m.singleUpCas||0}件/${m.singleUpAmt||0}万 | u: ${m.upCas||0}件/${m.upAmt||0}万</span>
+<b>${escapeHtml(m.name)}</b>${m.qual ? ` <span style="background:#e3f0ff; color:#007aff; padding:1px 5px; border-radius:4px; font-size:10px;">${escapeHtml(m.qual)}</span>` : ""}<br>
+<span style="font-size:10px; color:#666;">k: ${critSummary(crit.k)}<br>u: ${critSummary(crit.u)}</span>
 </div>
 <div style="display:flex; gap:4px;">
 <button class="btn-sm" onclick="loadMemberToForm(${idx})">編</button>
 <button class="btn-sm danger" onclick="deleteTeamMemberByIndex(${idx})">削</button>
 </div>
 </div>
-`).join('') || '<div style="font-size:12px; color:#888;">まだメンバーがいません</div>';
+`;
+}).join('') || '<div style="font-size:12px; color:#888;">まだメンバーがいません</div>';
 }
 function loadMemberToForm(idx) {
 const m = getTeamMembers()[idx];
 if (!m) return;
 document.getElementById("tmName").value = m.name;
-TM_FIELDS.forEach(([id, key]) => document.getElementById(id).value = m[key] || "");
+buildQualOptions(m.qual || "");
+document.getElementById("tmKeepTotal").value = m.keepAmt || "";
+document.getElementById("tmKeepCap").value = m.keepCap === undefined ? (m.keepAmt || "") : m.keepCap;
+document.getElementById("tmKeepCas").value = m.keepCas || "";
+document.getElementById("tmUpTotal").value = m.upAmt || "";
+document.getElementById("tmUpCap").value = m.upCap === undefined ? (m.upAmt || "") : m.upCap;
+document.getElementById("tmUpCas").value = m.upCas || "";
+onMemberQualChange();
 }
 function saveTeamMember() {
 const name = document.getElementById("tmName").value.trim();
-if (!name) { alert("名前を入力してください"); return;}
-const data = { name};
-TM_FIELDS.forEach(([id, key]) => data[key] = parseFloat(document.getElementById(id).value) || 0);
+if (!name) { alert("名前を入力してください"); return; }
 let members = getTeamMembers();
 const idx = members.findIndex(m => m.name === name);
-if (idx!== -1) members[idx] = data; else members.push(data);
+const prev = idx !== -1 ? members[idx] : {};
+const data = Object.assign({}, prev, {
+name,
+qual: document.getElementById("tmQual").value,
+keepAmt: parseFloat(document.getElementById("tmKeepTotal").value) || 0,
+keepCap: parseFloat(document.getElementById("tmKeepCap").value) || 0,
+keepCas: parseFloat(document.getElementById("tmKeepCas").value) || 0,
+upAmt: parseFloat(document.getElementById("tmUpTotal").value) || 0,
+upCap: parseFloat(document.getElementById("tmUpCap").value) || 0,
+upCas: parseFloat(document.getElementById("tmUpCas").value) || 0
+});
+if (idx !== -1) members[idx] = data; else members.push(data);
 localStorage.setItem("team_members_v2", JSON.stringify(members));
 clearMemberForm();
+renderMemberModalList();
+renderTeam();
+}
+
+// 資格目標モーダル
+function openQualModal() {
+renderQualList();
+clearQualForm();
+document.getElementById("team-qual-modal").style.display = "block";
+}
+function clearQualForm() {
+editingQualName = null;
+["qName","qKTotal","qKCap","qKCas","qUTotal","qUCap","qUCas"].forEach(id => document.getElementById(id).value = "");
+}
+function renderQualList() {
+const area = document.getElementById("qualListArea");
+if (!area) return;
+const quals = getQualifications();
+area.innerHTML = quals.map(q => {
+const crit = { k: { total: Number(q.kTotal) || 0, cap: Number(q.kCap) || 0, cases: Number(q.kCases) || 0 }, u: { total: Number(q.uTotal) || 0, cap: Number(q.uCap) || 0, cases: Number(q.uCases) || 0 } };
+return `
+<div class="member-row">
+<div>
+<b>${escapeHtml(q.name)}</b><br>
+<span style="font-size:10px; color:#666;">k: ${critSummary(crit.k)}<br>u: ${critSummary(crit.u)}</span>
+</div>
+<div style="display:flex; gap:4px;">
+<button class="btn-sm" onclick="loadQual('${escapeHtml(q.name)}')">編</button>
+<button class="btn-sm danger" onclick="deleteQual('${escapeHtml(q.name)}')">削</button>
+</div>
+</div>
+`;
+}).join('') || '<div style="font-size:12px; color:#888;">まだ資格がありません</div>';
+}
+function loadQual(name) {
+const q = getQualifications().find(x => x.name === name);
+if (!q) return;
+editingQualName = name;
+document.getElementById("qName").value = q.name;
+document.getElementById("qKTotal").value = q.kTotal || "";
+document.getElementById("qKCap").value = q.kCap || "";
+document.getElementById("qKCas").value = q.kCases || "";
+document.getElementById("qUTotal").value = q.uTotal || "";
+document.getElementById("qUCap").value = q.uCap || "";
+document.getElementById("qUCas").value = q.uCases || "";
+}
+function saveQual() {
+const name = document.getElementById("qName").value.trim();
+if (!name) { alert("資格名を入力してください"); return; }
+const num = id => parseFloat(document.getElementById(id).value) || 0;
+let kTotal = num("qKTotal"), kCap = num("qKCap"), uTotal = num("qUTotal"), uCap = num("qUCap");
+if (kCap > kTotal) kCap = kTotal;
+if (uCap > uTotal) uCap = uTotal;
+const entry = { name, kTotal, kCap, kCases: num("qKCas"), uTotal, uCap, uCases: num("qUCas") };
+let quals = getQualifications();
+if (editingQualName !== null) {
+const idx = quals.findIndex(q => q.name === editingQualName);
+if (idx !== -1) quals[idx] = entry; else quals.push(entry);
+if (editingQualName !== name) {
+let members = getTeamMembers();
+members.forEach(m => { if (m.qual === editingQualName) m.qual = name; });
+localStorage.setItem("team_members_v2", JSON.stringify(members));
+}
+} else {
+const idx = quals.findIndex(q => q.name === name);
+if (idx !== -1) quals[idx] = entry; else quals.push(entry);
+}
+saveQualifications(quals);
+clearQualForm();
+renderQualList();
+const sel = document.getElementById("tmQual");
+buildQualOptions(sel ? sel.value : "");
+onMemberQualChange();
+renderMemberModalList();
+renderTeam();
+}
+function deleteQual(name) {
+if (!confirm(`資格「${name}」を削除しますか？この資格のメンバーは、基準を引き継いで手動入力に切り替わります`)) return;
+const q = getQualifications().find(x => x.name === name);
+let members = getTeamMembers();
+members.forEach(m => {
+if (m.qual === name) {
+if (q) { m.keepAmt = Number(q.kTotal) || 0; m.keepCap = Number(q.kCap) || 0; m.keepCas = Number(q.kCases) || 0; m.upAmt = Number(q.uTotal) || 0; m.upCap = Number(q.uCap) || 0; m.upCas = Number(q.uCases) || 0; }
+m.qual = "";
+}
+});
+localStorage.setItem("team_members_v2", JSON.stringify(members));
+saveQualifications(getQualifications().filter(x => x.name !== name));
+if (editingQualName === name) clearQualForm();
+renderQualList();
+const sel = document.getElementById("tmQual");
+buildQualOptions(sel ? sel.value : "");
+onMemberQualChange();
 renderMemberModalList();
 renderTeam();
 }
@@ -1020,10 +1220,11 @@ const ms = mStats[m.name] || TEAM_EMPTY_ST;
 const cs = cStats[m.name] || TEAM_EMPTY_ST;
 if (ms.dlSoloCount >= 1 || ms.dlSharedCount >= 2) kyosekiCnt++;
 if (ms.totCas >= 2 && ms.totAmt >= 500) two500Cnt++;
-if (teamMeets(ms, m.singleCas, m.singleAmt)) singleKCnt++;
-if (teamMeets(cs, m.keepCas, m.keepAmt)) kCnt++;
-if (teamMeets(ms, m.singleUpCas, m.singleUpAmt)) singleUCnt++;
-if (teamMeets(cs, m.upCas, m.upAmt)) uCnt++;
+const crit = memberCriteria(m);
+if (meetsCrit(ms, singleCrit(crit.k))) singleKCnt++;
+if (meetsCrit(cs, crit.k)) kCnt++;
+if (meetsCrit(ms, singleCrit(crit.u))) singleUCnt++;
+if (meetsCrit(cs, crit.u)) uCnt++;
 });
 
 const remDlAmt = Math.max(0, Math.ceil(s.goalDLAmt - dlAmt));
@@ -1052,9 +1253,10 @@ const personalHtml = memberNames.map(name => {
 const m = members.find(x => x.name === name) || { singleCas: 0, singleAmt: 0, keepCas: 0, keepAmt: 0, singleUpCas: 0, singleUpAmt: 0, upCas: 0, upAmt: 0};
 const ms = mStats[name] || TEAM_EMPTY_ST;
 const cs = cStats[name] || TEAM_EMPTY_ST;
-const kText = teamRemainText(cs, m.keepCas, m.keepAmt, "k");
-const uText = teamRemainText(cs, m.upCas, m.upAmt, "u");
-const singleMarks = [teamMeets(ms, m.singleCas, m.singleAmt)? "単月k": "", teamMeets(ms, m.singleUpCas, m.singleUpAmt)? "単月u": ""].filter(Boolean).join("・");
+const crit = memberCriteria(m);
+const kText = remainTextCrit(cs, crit.k, "k");
+const uText = remainTextCrit(cs, crit.u, "u");
+const singleMarks = [meetsCrit(ms, singleCrit(crit.k))? "単月k": "", meetsCrit(ms, singleCrit(crit.u))? "単月u": ""].filter(Boolean).join("・");
 return `<div class="personal-row"><span><b>${escapeHtml(name)}</b> ${fmtTeamNum(ms.dlCas)}件 dl${fmtTeamNum(ms.dlAmt)}万</span><span style="color:#555;">（${kText}、${uText}）${singleMarks? ` <span style="color:#007aff;">${singleMarks}達成</span>`: ""}</span></div>`;
 }).join('') || '<div style="font-size:12px; color:#888;">メンバーがいません</div>';
 
