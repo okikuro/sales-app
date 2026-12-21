@@ -1,4 +1,4 @@
-const CACHE_NAME = "sales-app-v7";
+const CACHE_NAME = "sales-app-v8";
 
 const urlsToCache = [
   "./",
