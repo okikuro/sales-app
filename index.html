@@ -222,8 +222,8 @@
     </div>
     <div style="font-size:12px; margin-bottom:4px;">一人あたりの対象から除く人</div>
     <div class="input-row">
-      <label style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12px;"><input type="checkbox" id="sgExcludeK" checked> k達成者を除く</label>
-      <label style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12px;"><input type="checkbox" id="sgExcludeU" checked> u達成者を除く</label>
+      <label style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12px;"><input type="checkbox" id="sgExcludeK" checked> K達成者を除く</label>
+      <label style="background:#eee; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12px;"><input type="checkbox" id="sgExcludeU" checked> U達成者を除く</label>
     </div>
     <button class="primary" style="width:100%; padding:12px;" onclick="saveSpecialGoal()">特別目標を追加・保存</button>
     <button onclick="document.getElementById('team-goal-modal').style.display='none'" style="width:100%; background:none; margin-top:10px;">閉じる</button>
@@ -248,18 +248,18 @@
 <div class="modal" id="team-qual-modal" style="z-index:250;">
   <div class="modal-content">
     <h3 style="margin-top:0;">資格目標 登録・管理</h3>
-    <div style="font-size:11px; color:#666; margin-bottom:12px;">資格ごとにk・uの基準を登録すると、メンバー設定で資格を選ぶだけで自動適用されます。単月k・単月uは自動で1/3です。</div>
+    <div style="font-size:11px; color:#666; margin-bottom:12px;">資格ごとにK・Uの基準を登録すると、メンバー設定で資格を選ぶだけで自動適用されます。単月K・単月Uは自動で1/3で、その他も込みです。</div>
     <div style="font-size:12px; margin-bottom:4px;">資格名</div>
     <div class="input-row" style="margin-bottom:8px;">
       <input id="qName" placeholder="例: 標準">
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">k基準（総合万 / その他上限万 / 件数）</div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">K基準（総合万 / その他上限万 / 件数）</div>
     <div class="input-row" style="margin-bottom:8px;">
       <input type="number" id="qKTotal" placeholder="総合(万)" step="any">
       <input type="number" id="qKCap" placeholder="その他上限(万)" step="any">
       <input type="number" id="qKCas" placeholder="件" step="0.1">
     </div>
-    <div style="font-size:11px; color:#666; margin-bottom:4px;">u基準（総合万 / その他上限万 / 件数）</div>
+    <div style="font-size:11px; color:#666; margin-bottom:4px;">U基準（総合万 / その他上限万 / 件数）</div>
     <div class="input-row" style="margin-bottom:10px;">
       <input type="number" id="qUTotal" placeholder="総合(万)" step="any">
       <input type="number" id="qUCap" placeholder="その他上限(万)" step="any">
@@ -289,19 +289,19 @@
     </div>
     <div id="tmQualPreview" style="font-size:11px; color:#007aff; margin-bottom:10px; line-height:1.6;"></div>
     <div id="tmManualArea">
-      <div style="font-size:11px; color:#666; margin-bottom:4px;">k基準（総合万 / その他上限万 / 件数）</div>
+      <div style="font-size:11px; color:#666; margin-bottom:4px;">K基準（総合万 / その他上限万 / 件数）</div>
       <div class="input-row" style="margin-bottom:8px;">
         <input type="number" id="tmKeepTotal" placeholder="総合(万)" step="any">
         <input type="number" id="tmKeepCap" placeholder="その他上限(万)" step="any">
         <input type="number" id="tmKeepCas" placeholder="件" step="0.1">
       </div>
-      <div style="font-size:11px; color:#666; margin-bottom:4px;">u基準（総合万 / その他上限万 / 件数）</div>
+      <div style="font-size:11px; color:#666; margin-bottom:4px;">U基準（総合万 / その他上限万 / 件数）</div>
       <div class="input-row" style="margin-bottom:10px;">
         <input type="number" id="tmUpTotal" placeholder="総合(万)" step="any">
         <input type="number" id="tmUpCap" placeholder="その他上限(万)" step="any">
         <input type="number" id="tmUpCas" placeholder="件" step="0.1">
       </div>
-      <div style="font-size:11px; color:#666; margin-bottom:10px;">※総合のうち「その他」（DFL・提携）で埋めていいのは上限までです。単月k・単月uは自動で1/3になります。</div>
+      <div style="font-size:11px; color:#666; margin-bottom:10px;">※総合のうち「その他」（DFL・提携）で埋めていいのは上限までです。単月K・単月Uは自動で1/3で、その他も込みになります。</div>
     </div>
     <button class="primary" style="width:100%; padding:12px;" onclick="saveTeamMember()">メンバーを保存</button>
     <hr style="border:none; border-top:1px solid #eee; margin:15px 0;">
@@ -720,7 +720,7 @@ return { k: { total: Number(m.keepAmt) || 0, cap: m.keepCap === undefined ? (Num
 }
 function critEffective(st, crit) { const other = Math.max(0, st.totAmt - st.dlAmt); return st.dlAmt + Math.min(other, Math.max(0, crit.cap)); }
 function meetsCrit(st, crit) { if (!(crit.total > 0 || crit.cases > 0)) return false; return (crit.total <= 0 || critEffective(st, crit) >= crit.total) && st.totCas >= crit.cases; }
-function singleCrit(crit) { return { total: crit.total / 3, cap: crit.cap / 3, cases: crit.cases / 3 }; }
+function singleCrit(crit) { return { total: crit.total / 3, cap: crit.total / 3, cases: crit.cases / 3 }; }
 function remainTextCrit(st, crit, label) {
 if (!(crit.total > 0 || crit.cases > 0)) return `${label}未設定`;
 if (meetsCrit(st, crit)) return `${label}達成`;
@@ -732,6 +732,7 @@ return `${label}あと${fmtTeamNum(casRem)}件`;
 }
 function critSummary(crit) {
 if (!(crit.total > 0 || crit.cases > 0)) return "未設定";
+if (crit.cap >= crit.total) return `総合${fmtTeamNum(crit.total)}万（その他込み）${fmtTeamNum(crit.cases)}件`;
 const dlNeed = Math.max(0, crit.total - crit.cap);
 return `総合${fmtTeamNum(crit.total)}万（その他上限${fmtTeamNum(crit.cap)}万・DL${fmtTeamNum(dlNeed)}万以上）${fmtTeamNum(crit.cases)}件`;
 }
@@ -949,9 +950,9 @@ const achieved = target > 0 && cur >= target;
 const per = (!achieved && eligible.length > 0) ? Math.ceil(rem / eligible.length) : 0;
 const metricLabel = g.metric === "DL" ? "DL" : "総合";
 const title = g.name ? `【特別目標：${escapeHtml(g.name)}】` : "【特別目標】";
-const exclLabel = (exK && exU) ? `k・u達成者を除く${eligible.length}人` : exK ? `k達成者を除く${eligible.length}人` : exU ? `u達成者を除く${eligible.length}人` : `全員で${eligible.length}人`;
-const tail = achieved ? '<span style="color:#2e7d32; font-weight:bold;">達成！</span>' : `（残り${rem}万） 一人あたり${eligible.length > 0 ? per + "万" : "—"}（${exclLabel}）`;
-return `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;"><b>${title}</b> ${metricLabel} 現在 ${fmtTeamNum(cur)}万/${fmtTeamNum(target)}万 ${tail}<div style="margin-top:2px; font-size:11px;"><label style="margin-right:12px; cursor:pointer;"><input type="checkbox" ${exK ? "checked" : ""} onchange="toggleSpecialGoalExclude(${g.id}, 'k', this.checked)"> kを除く</label><label style="cursor:pointer;"><input type="checkbox" ${exU ? "checked" : ""} onchange="toggleSpecialGoalExclude(${g.id}, 'u', this.checked)"> uを除く</label></div></div>`;
+const exclLabel = (exK && exU) ? `K・U達成者を除く${eligible.length}人` : exK ? `K達成者を除く${eligible.length}人` : exU ? `U達成者を除く${eligible.length}人` : `全員で${eligible.length}人`;
+const tail = achieved ? '<span style="color:#2e7d32; font-weight:bold;">達成！</span>' : `（残り${rem}万） 一人あたり${eligible.length > 0 ? per + "万" : "—"}/${eligible.length}人`;
+return `<div style="margin-top:4px; padding-top:4px; border-top:1px dashed #ccc;"><b>${title}</b> ${metricLabel} 現在 ${fmtTeamNum(cur)}万/${fmtTeamNum(target)}万 ${tail}<div style="margin-top:2px; font-size:11px;"><label style="margin-right:12px; cursor:pointer;"><input type="checkbox" ${exK ? "checked" : ""} onchange="toggleSpecialGoalExclude(${g.id}, 'k', this.checked)"> Kを除く</label><label style="cursor:pointer;"><input type="checkbox" ${exU ? "checked" : ""} onchange="toggleSpecialGoalExclude(${g.id}, 'u', this.checked)"> Uを除く</label></div></div>`;
 }).join("");
 }
 
@@ -971,7 +972,7 @@ const q = getQualifications().find(x => x.name === qname);
 manual.style.display = "none";
 if (q) {
 const crit = { k: { total: Number(q.kTotal) || 0, cap: Number(q.kCap) || 0, cases: Number(q.kCases) || 0 }, u: { total: Number(q.uTotal) || 0, cap: Number(q.uCap) || 0, cases: Number(q.uCases) || 0 } };
-prev.innerHTML = `適用される基準：<br>k ${critSummary(crit.k)}<br>u ${critSummary(crit.u)}<br>単月k ${critSummary(singleCrit(crit.k))} / 単月u ${critSummary(singleCrit(crit.u))}`;
+prev.innerHTML = `適用される基準：<br>K ${critSummary(crit.k)}<br>U ${critSummary(crit.u)}<br>単月K ${critSummary(singleCrit(crit.k))} / 単月U ${critSummary(singleCrit(crit.u))}`;
 } else {
 prev.innerText = "";
 }
@@ -980,7 +981,9 @@ manual.style.display = "block";
 prev.innerText = "";
 }
 }
+let editingMemberIndex = null;
 function clearMemberForm() {
+editingMemberIndex = null;
 document.getElementById("tmName").value = "";
 buildQualOptions("");
 document.getElementById("tmKeepTotal").value = "";
@@ -1005,7 +1008,7 @@ return `
 <div class="member-row">
 <div>
 <b>${escapeHtml(m.name)}</b>${m.qual ? ` <span style="background:#e3f0ff; color:#007aff; padding:1px 5px; border-radius:4px; font-size:10px;">${escapeHtml(m.qual)}</span>` : ""}<br>
-<span style="font-size:10px; color:#666;">k: ${critSummary(crit.k)}<br>u: ${critSummary(crit.u)}</span>
+<span style="font-size:10px; color:#666;">K: ${critSummary(crit.k)}<br>U: ${critSummary(crit.u)}</span>
 </div>
 <div style="display:flex; gap:4px;">
 <button class="btn-sm" onclick="loadMemberToForm(${idx})">編</button>
@@ -1018,6 +1021,7 @@ return `
 function loadMemberToForm(idx) {
 const m = getTeamMembers()[idx];
 if (!m) return;
+editingMemberIndex = idx;
 document.getElementById("tmName").value = m.name;
 buildQualOptions(m.qual || "");
 document.getElementById("tmKeepTotal").value = m.keepAmt || "";
@@ -1032,7 +1036,8 @@ function saveTeamMember() {
 const name = document.getElementById("tmName").value.trim();
 if (!name) { alert("名前を入力してください"); return; }
 let members = getTeamMembers();
-const idx = members.findIndex(m => m.name === name);
+let idx = (editingMemberIndex !== null && members[editingMemberIndex]) ? editingMemberIndex : members.findIndex(m => m.name === name);
+if (idx !== -1 && members[idx].name !== name && members.some((m, i) => i !== idx && m.name === name)) { alert("同じ名前のメンバーが既にいます"); return; }
 const prev = idx !== -1 ? members[idx] : {};
 const data = Object.assign({}, prev, {
 name,
@@ -1044,8 +1049,13 @@ upAmt: parseFloat(document.getElementById("tmUpTotal").value) || 0,
 upCap: parseFloat(document.getElementById("tmUpCap").value) || 0,
 upCas: parseFloat(document.getElementById("tmUpCas").value) || 0
 });
+const oldName = idx !== -1 ? members[idx].name : null;
 if (idx !== -1) members[idx] = data; else members.push(data);
 localStorage.setItem("team_members_v2", JSON.stringify(members));
+if (oldName && oldName !== name) {
+const recs = JSON.parse(localStorage.getItem("team_records") || "[]").map(r => r.member === oldName ? Object.assign({}, r, { member: name }) : r);
+localStorage.setItem("team_records", JSON.stringify(recs));
+}
 clearMemberForm();
 renderMemberModalList();
 renderTeam();
@@ -1071,7 +1081,7 @@ return `
 <div class="member-row">
 <div>
 <b>${escapeHtml(q.name)}</b><br>
-<span style="font-size:10px; color:#666;">k: ${critSummary(crit.k)}<br>u: ${critSummary(crit.u)}</span>
+<span style="font-size:10px; color:#666;">K: ${critSummary(crit.k)}<br>U: ${critSummary(crit.u)}</span>
 </div>
 <div style="display:flex; gap:4px;">
 <button class="btn-sm" onclick="loadQual('${escapeHtml(q.name)}')">編</button>
@@ -1151,6 +1161,7 @@ function deleteTeamMember(name) {
 if (!confirm(`「${name}」を削除しますか？（過去の実績データは残ります）`)) return;
 let members = getTeamMembers().filter(m => m.name!== name);
 localStorage.setItem("team_members_v2", JSON.stringify(members));
+clearMemberForm();
 renderMemberModalList();
 renderTeam();
 }
@@ -1316,7 +1327,6 @@ const listHtml = sorted.map(r => `
 <span style="color:#888;">${formatMD(r.date)}</span> <b>${escapeHtml(r.member)}</b>
 <span style="background:#e3f0ff; color:#007aff; padding:1px 5px; border-radius:4px; font-size:10px; margin:0 2px;">${r.cat || 'DL'}</span>
 ${r.shared? '<span style="background:#fff0d4; color:#d97706; padding:1px 4px; border-radius:4px; font-size:10px; margin-right:2px;">共</span>': ''}
-${r.ymManual? '<span style="background:#e8f5e9; color:#2e7d32; padding:1px 4px; border-radius:4px; font-size:10px; margin-right:2px;">手動</span>': ''}
 ${fmtTeamNum(r.cases)}件 / ${fmtTeamNum(r.amount)}万
 </div>
 <div style="display:flex; gap:4px;">
@@ -1333,9 +1343,9 @@ const m = members.find(x => x.name === name) || { singleCas: 0, singleAmt: 0, ke
 const ms = mStats[name] || TEAM_EMPTY_ST;
 const cs = cStats[name] || TEAM_EMPTY_ST;
 const crit = memberCriteria(m);
-const kText = remainTextCrit(cs, crit.k, "k");
-const uText = remainTextCrit(cs, crit.u, "u");
-const singleMarks = [meetsCrit(ms, singleCrit(crit.k))? "単月k": "", meetsCrit(ms, singleCrit(crit.u))? "単月u": ""].filter(Boolean).join("・");
+const kText = remainTextCrit(cs, crit.k, "K");
+const uText = remainTextCrit(cs, crit.u, "U");
+const singleMarks = [meetsCrit(ms, singleCrit(crit.k))? "単月K": "", meetsCrit(ms, singleCrit(crit.u))? "単月U": ""].filter(Boolean).join("・");
 return `<div class="personal-row"><span><b>${escapeHtml(name)}</b> ${fmtTeamNum(ms.dlCas)}件 dl${fmtTeamNum(ms.dlAmt)}万</span><span style="color:#555;">（${kText}、${uText}）${singleMarks? ` <span style="color:#007aff;">${singleMarks}達成</span>`: ""}</span></div>`;
 }).join('') || '<div style="font-size:12px; color:#888;">メンバーがいません</div>';
 
@@ -1353,14 +1363,14 @@ ${renderSpecialGoalsHtml(ym, byMonth || {}, members)}
 <div class="badge-grid6">
 <div class="badge-item">挙積<b>${kyosekiCnt}名</b></div>
 <div class="badge-item">2件500万<b>${two500Cnt}名</b></div>
-<div class="badge-item">単月k<b>${singleKCnt}名</b></div>
-<div class="badge-item">k<b>${kCnt}名</b></div>
-<div class="badge-item">単月u<b>${singleUCnt}名</b></div>
-<div class="badge-item">u<b>${uCnt}名</b></div>
+<div class="badge-item">単月K<b>${singleKCnt}名</b></div>
+<div class="badge-item">K<b>${kCnt}名</b></div>
+<div class="badge-item">単月U<b>${singleUCnt}名</b></div>
+<div class="badge-item">U<b>${uCnt}名</b></div>
 </div>
 <div class="team-sec-title">実績 <button class="primary" style="padding:4px 10px; font-size:12px;" onclick="openTeamModal(null, '${ym}')">＋追加</button></div>
 ${listHtml}
-<div class="team-sec-title">個人成績（k/uは四半期累計）</div>
+<div class="team-sec-title">個人成績（K/Uは四半期累計）</div>
 ${personalHtml}
 `;
 }
