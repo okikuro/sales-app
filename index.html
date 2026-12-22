@@ -1298,7 +1298,7 @@ members.forEach(m => {
 const ms = mStats[m.name] || TEAM_EMPTY_ST;
 const cs = cStats[m.name] || TEAM_EMPTY_ST;
 if (ms.dlSoloCount >= 1 || ms.dlSharedCount >= 2) kyosekiCnt++;
-if (ms.totCas >= 2 && ms.totAmt >= 500) two500Cnt++;
+if (ms.dlCas >= 2 && ms.dlAmt >= 500) two500Cnt++;
 const crit = memberCriteria(m);
 if (meetsCrit(ms, singleCrit(crit.k))) singleKCnt++;
 if (meetsCrit(cs, crit.k)) kCnt++;
