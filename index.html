@@ -248,7 +248,7 @@
 <div class="modal" id="team-qual-modal" style="z-index:250;">
   <div class="modal-content">
     <h3 style="margin-top:0;">資格目標 登録・管理</h3>
-    <div style="font-size:11px; color:#666; margin-bottom:12px;">資格ごとにK・Uの基準を登録すると、メンバー設定で資格を選ぶだけで自動適用されます。単月K・単月Uは自動で1/3で、その他も込みです。</div>
+    <div style="font-size:11px; color:#666; margin-bottom:12px;">資格ごとにK・Uの基準を登録すると、メンバー設定で資格を選ぶだけで自動適用されます。単月K・単月Uは自動で1/3です（その他上限も1/3）。</div>
     <div style="font-size:12px; margin-bottom:4px;">資格名</div>
     <div class="input-row" style="margin-bottom:8px;">
       <input id="qName" placeholder="例: 標準">
@@ -301,7 +301,7 @@
         <input type="number" id="tmUpCap" placeholder="その他上限(万)" step="any">
         <input type="number" id="tmUpCas" placeholder="件" step="0.1">
       </div>
-      <div style="font-size:11px; color:#666; margin-bottom:10px;">※総合のうち「その他」（DFL・提携）で埋めていいのは上限までです。単月K・単月Uは自動で1/3で、その他も込みになります。</div>
+      <div style="font-size:11px; color:#666; margin-bottom:10px;">※総合のうち「その他」（DFL・提携）で埋めていいのは上限までです。単月K・単月Uは自動で1/3になります（その他上限も1/3）。</div>
     </div>
     <button class="primary" style="width:100%; padding:12px;" onclick="saveTeamMember()">メンバーを保存</button>
     <hr style="border:none; border-top:1px solid #eee; margin:15px 0;">
@@ -720,7 +720,7 @@ return { k: { total: Number(m.keepAmt) || 0, cap: m.keepCap === undefined ? (Num
 }
 function critEffective(st, crit) { const other = Math.max(0, st.totAmt - st.dlAmt); return st.dlAmt + Math.min(other, Math.max(0, crit.cap)); }
 function meetsCrit(st, crit) { if (!(crit.total > 0 || crit.cases > 0)) return false; return (crit.total <= 0 || critEffective(st, crit) >= crit.total) && st.totCas >= crit.cases; }
-function singleCrit(crit) { return { total: crit.total / 3, cap: crit.total / 3, cases: crit.cases / 3 }; }
+function singleCrit(crit) { return { total: crit.total / 3, cap: crit.cap / 3, cases: crit.cases / 3 }; }
 function remainTextCrit(st, crit, label) {
 if (!(crit.total > 0 || crit.cases > 0)) return `${label}未設定`;
 if (meetsCrit(st, crit)) return `${label}達成`;
