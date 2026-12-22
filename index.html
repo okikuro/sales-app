@@ -58,6 +58,17 @@
     .team-sec-title { font-size:12px; font-weight:bold; margin:10px 0 4px; }
       .sched-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
     .sched-dow { text-align:center; font-size:11px; color:#888; padding:2px 0; }
+    .sched-dow-sun { color:#e02424; }
+    .sched-dow-sat { color:#2563eb; }
+    .sched-sun { background:#fff1f1; }
+    .sched-sun .dnum { color:#e02424; }
+    .sched-sat { background:#eff6ff; }
+    .sched-sat .dnum { color:#2563eb; }
+    .sched-holiday-name { font-size:8px; color:#e02424; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .sched-past.sched-sun { background:#f7ecec; }
+    .sched-past.sched-sat { background:#edf1f7; }
+    .sched-past .dnum { color:#aaa; }
+    .sched-past .sched-holiday-name { color:#c9a3a3; }
     .sched-cell { min-height:52px; border:1px solid #e5e5e5; border-radius:8px; padding:3px; font-size:11px; cursor:pointer; background:white; overflow:hidden; }
     .sched-cell .dnum { font-weight:bold; font-size:12px; }
     .sched-ev { font-size:9px; background:#e3f0ff; color:#007aff; border-radius:4px; padding:1px 3px; margin-top:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -352,6 +363,47 @@ let selectedSchedDate = null;
 function localDateStr(d){ d = d || new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 function formatMD(ds){ if(!ds) return ""; const p = String(ds).split("-"); return p.length === 3 ? `${parseInt(p[1])}/${parseInt(p[2])}` : ds; }
 function loadSchedEvents(){ try { return JSON.parse(localStorage.getItem("schedule_events") || "[]"); } catch(e){ return []; } }
+let editingSchedId = null;
+const jpHolidayCache = {};
+function jpHolidays(year){
+  if(jpHolidayCache[year]) return jpHolidayCache[year];
+  const map = {};
+  const ds = (m, d) => `${year}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  const nthMonday = (m, n) => { const first = new Date(year, m - 1, 1).getDay(); return 1 + ((8 - first) % 7) + (n - 1) * 7; };
+  const springDay = Math.floor(20.8431 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+  const autumnDay = Math.floor(23.2488 + 0.242194 * (year - 1980) - Math.floor((year - 1980) / 4));
+  const fixed = [[1,1,"元日"],[2,11,"建国記念の日"],[2,23,"天皇誕生日"],[3,springDay,"春分の日"],[4,29,"昭和の日"],[5,3,"憲法記念日"],[5,4,"みどりの日"],[5,5,"こどもの日"],[8,11,"山の日"],[9,autumnDay,"秋分の日"],[11,3,"文化の日"],[11,23,"勤労感謝の日"]];
+  fixed.forEach(([m,d,name]) => { map[ds(m,d)] = name; });
+  map[ds(1, nthMonday(1,2))] = "成人の日";
+  map[ds(7, nthMonday(7,3))] = "海の日";
+  map[ds(9, nthMonday(9,3))] = "敬老の日";
+  map[ds(10, nthMonday(10,2))] = "スポーツの日";
+  // 振替休日: 祝日が日曜なら翌日以降の最初の平日
+  Object.keys(map).sort().forEach(key => {
+    const p = key.split("-").map(Number);
+    if(new Date(p[0], p[1] - 1, p[2]).getDay() === 0){
+      let d = new Date(p[0], p[1] - 1, p[2]);
+      do { d.setDate(d.getDate() + 1); } while(map[localDateStr(d)]);
+      map[localDateStr(d)] = "振替休日";
+    }
+  });
+  // 国民の休日: 前後が祝日の平日
+  const citizen = [];
+  for(let m = 1; m <= 12; m++){
+    const last = new Date(year, m, 0).getDate();
+    for(let d = 1; d <= last; d++){
+      const cur = new Date(year, m - 1, d);
+      const dow = cur.getDay();
+      if(dow === 0 || dow === 6 || map[ds(m,d)]) continue;
+      const prev = new Date(year, m - 1, d - 1), next = new Date(year, m - 1, d + 1);
+      if(map[localDateStr(prev)] && map[localDateStr(next)]) citizen.push(ds(m,d));
+    }
+  }
+  citizen.forEach(key => { map[key] = "国民の休日"; });
+  jpHolidayCache[year] = map;
+  return map;
+}
+function jpHolidayName(ds){ if(!ds) return ""; const y = parseInt(String(ds).slice(0,4)); return jpHolidays(y)[ds] || ""; }
 function moveSchedMonth(delta){ schedCursor.setMonth(schedCursor.getMonth() + delta); renderSchedule(); }
 function selectSchedDay(ds){ selectedSchedDate = ds; renderSchedule(); }
 function addSchedEvent(){
@@ -359,13 +411,36 @@ function addSchedEvent(){
   if(!title){ alert("予定の内容を入力してください"); return; }
   const time = document.getElementById("schedTime").value;
   const memo = document.getElementById("schedMemo").value.trim();
+  const date = document.getElementById("schedDate").value || selectedSchedDate;
   const list = loadSchedEvents();
-  list.push({ id: Date.now(), date: selectedSchedDate, time, title, memo });
+  if(editingSchedId !== null){
+    const idx = list.findIndex(i => i.id === editingSchedId);
+    if(idx !== -1) list[idx] = Object.assign({}, list[idx], { date, time, title, memo });
+    editingSchedId = null;
+  } else {
+    list.push({ id: Date.now(), date, time, title, memo });
+  }
   localStorage.setItem("schedule_events", JSON.stringify(list));
+  selectedSchedDate = date;
+  const p = date.split("-").map(Number);
+  schedCursor = new Date(p[0], p[1] - 1, 1);
   renderSchedule();
 }
+function editSchedEvent(id){
+  const ev = loadSchedEvents().find(i => i.id === id);
+  if(!ev) return;
+  editingSchedId = id;
+  renderSchedule();
+  document.getElementById("schedDate").value = ev.date || "";
+  document.getElementById("schedTime").value = ev.time || "";
+  document.getElementById("schedTitle").value = ev.title || "";
+  document.getElementById("schedMemo").value = ev.memo || "";
+  document.getElementById("schedTitle").focus();
+}
+function cancelSchedEdit(){ editingSchedId = null; renderSchedule(); }
 function deleteSchedEvent(id){
   if(!confirm("この予定を削除しますか？")) return;
+  if(editingSchedId === id) editingSchedId = null;
   localStorage.setItem("schedule_events", JSON.stringify(loadSchedEvents().filter(i => i.id !== id)));
   renderSchedule();
 }
@@ -381,20 +456,24 @@ function renderSchedule(){
   const byDate = {};
   events.forEach(ev => { (byDate[ev.date] = byDate[ev.date] || []).push(ev); });
   Object.values(byDate).forEach(arr => arr.sort((a,b) => (a.time||"99:99").localeCompare(b.time||"99:99")));
-  let cells = ["日","月","火","水","木","金","土"].map(d => `<div class="sched-dow">${d}</div>`).join("");
+  let cells = ["日","月","火","水","木","金","土"].map((d, i) => `<div class="sched-dow${i === 0 ? " sched-dow-sun" : i === 6 ? " sched-dow-sat" : ""}">${d}</div>`).join("");
   for(let i = 0; i < firstDow; i++) cells += `<div class="sched-cell sched-empty"></div>`;
   for(let d = 1; d <= lastDay; d++){
     const ds = `${y}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
     const evs = byDate[ds] || [];
-    const cls = ["sched-cell", ds < todayStr ? "sched-past" : "", ds === todayStr ? "sched-today" : "", ds === selectedSchedDate ? "sched-selected" : ""].join(" ");
+    const dow = new Date(y, mo, d).getDay();
+    const holName = jpHolidayName(ds);
+    const cls = ["sched-cell", (dow === 0 || holName) ? "sched-sun" : dow === 6 ? "sched-sat" : "", ds < todayStr ? "sched-past" : "", ds === todayStr ? "sched-today" : "", ds === selectedSchedDate ? "sched-selected" : ""].join(" ");
     let evHtml = evs.slice(0,2).map(ev => `<div class="sched-ev">${ev.time ? ev.time + " " : ""}${escapeHtml(ev.title)}</div>`).join("");
     if(evs.length > 2) evHtml += `<div class="sched-ev">+${evs.length - 2}件</div>`;
-    cells += `<div class="${cls}" onclick="selectSchedDay('${ds}')"><span class="dnum">${d}</span>${evHtml}</div>`;
+    cells += `<div class="${cls}" onclick="selectSchedDay('${ds}')"><span class="dnum">${d}</span>${holName ? `<div class="sched-holiday-name">${escapeHtml(holName)}</div>` : ""}${evHtml}</div>`;
   }
   const selEvs = (byDate[selectedSchedDate] || []);
   const selPast = selectedSchedDate < todayStr;
-  const listHtml = selEvs.length ? selEvs.map(ev => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee; font-size:13px; ${selPast ? "color:#aaa;" : ""}"><div><b>${ev.time ? escapeHtml(ev.time) + " " : ""}${escapeHtml(ev.title)}</b>${ev.memo ? `<br><span style="font-size:11px;">${escapeHtml(ev.memo)}</span>` : ""}</div><button onclick="deleteSchedEvent(${ev.id})">削</button></div>`).join("") : `<div style="font-size:12px; color:#888;">予定はありません</div>`;
-  el.innerHTML = `<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><button onclick="moveSchedMonth(-1)">◀</button><b>${y}年${mo+1}月</b><button onclick="moveSchedMonth(1)">▶</button></div><div class="sched-grid">${cells}</div><div style="font-size:11px; color:#888; margin-top:6px;">終わった日はグレーで表示されます。日付をタップすると予定を追加できます。</div></div><div class="card"><b>${formatMD(selectedSchedDate)}の予定</b><div style="margin:8px 0;">${listHtml}</div><div class="input-row"><input type="time" id="schedTime" style="flex:1;"><input id="schedTitle" placeholder="予定の内容" style="flex:2;"></div><div class="input-row"><input id="schedMemo" placeholder="メモ（任意）" style="flex:2;"><button class="primary" onclick="addSchedEvent()">追加</button></div></div>`;
+  const listHtml = selEvs.length ? selEvs.map(ev => `<div style="display:flex; justify-content:space-between; align-items:center; padding:6px 0; border-bottom:1px solid #eee; font-size:13px; ${selPast ? "color:#aaa;" : ""}"><div><b>${ev.time ? escapeHtml(ev.time) + " " : ""}${escapeHtml(ev.title)}</b>${ev.memo ? `<br><span style="font-size:11px;">${escapeHtml(ev.memo)}</span>` : ""}</div><span style="display:flex; gap:4px; flex-shrink:0;"><button onclick="editSchedEvent(${ev.id})">編</button><button onclick="deleteSchedEvent(${ev.id})">削</button></span></div>`).join("") : `<div style="font-size:12px; color:#888;">予定はありません</div>`;
+  const selHol = jpHolidayName(selectedSchedDate);
+  const editing = editingSchedId !== null;
+  el.innerHTML = `<div class="card"><div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;"><button onclick="moveSchedMonth(-1)">◀</button><b>${y}年${mo+1}月</b><button onclick="moveSchedMonth(1)">▶</button></div><div class="sched-grid">${cells}</div><div style="font-size:11px; color:#888; margin-top:6px;">日曜・祝日は赤、土曜は青で表示されます。終わった日はグレーになります。</div></div><div class="card"><b>${formatMD(selectedSchedDate)}の予定${selHol ? `（${escapeHtml(selHol)}）` : ""}</b><div style="margin:8px 0;">${listHtml}</div>${editing ? `<div style="font-size:11px; color:#007aff; margin-bottom:6px;">予定を編集中です。日付を変えると移動できます。</div>` : ""}<div class="input-row"><input type="date" id="schedDate" value="${selectedSchedDate}" style="flex:1;"><input type="time" id="schedTime" style="flex:1;"></div><div class="input-row"><input id="schedTitle" placeholder="予定の内容" style="flex:2;"></div><div class="input-row"><input id="schedMemo" placeholder="メモ（任意）" style="flex:2;">${editing ? `<button onclick="cancelSchedEdit()">やめる</button>` : ""}<button class="primary" onclick="addSchedEvent()">${editing ? "保存" : "追加"}</button></div></div>`;
 }
 
 // --- 🌟 利率タブ：本日・前日比・15日比 ---
